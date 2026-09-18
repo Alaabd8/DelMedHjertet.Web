@@ -1,92 +1,54 @@
-﻿@implements IDisposable
+<header class="site-header">
+    <a class="brand-link" href="/" aria-label="DelMedHjertet – forside">
+        <BrandMark />
+        <span class="brand-motto">Glæde har ingen pris</span>
+    </a>
+    <button type="button" class="icon-button" data-menu-open aria-label="Åbn menu"
+            aria-haspopup="dialog" aria-controls="site-menu" aria-expanded="false">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2" />
+        </svg>
+    </button>
+</header>
 
-@inject NavigationManager NavigationManager
-
-<div class="top-row ps-3 navbar navbar-dark">
-    <div class="container-fluid">
-        <a class="navbar-brand" href="">DelMedHjertet.Web</a>
+<dialog id="site-menu" class="menu-drawer" aria-labelledby="menu-title">
+    <div class="drawer-heading">
+        <h2 id="menu-title">Menu</h2>
+        <button type="button" class="icon-button" data-menu-close aria-label="Luk menu" autofocus>×</button>
     </div>
-</div>
-
-<input type="checkbox" title="Navigation menu" class="navbar-toggler" />
-
-<div class="nav-scrollable" onclick="document.querySelector('.navbar-toggler').click()">
-    <nav class="nav flex-column">
-        <div class="nav-item px-3">
-            <NavLink class="nav-link" href="" Match="NavLinkMatch.All">
-                <span class="bi bi-house-door-fill-nav-menu" aria-hidden="true"></span> Home
-            </NavLink>
-        </div>
-
-        <div class="nav-item px-3">
-            <NavLink class="nav-link" href="counter">
-                <span class="bi bi-plus-square-fill-nav-menu" aria-hidden="true"></span> Counter
-            </NavLink>
-        </div>
-
-        <div class="nav-item px-3">
-            <NavLink class="nav-link" href="weather">
-                <span class="bi bi-list-nested-nav-menu" aria-hidden="true"></span> Weather
-            </NavLink>
-        </div>
-
-        <div class="nav-item px-3">
-            <NavLink class="nav-link" href="auth">
-                <span class="bi bi-lock-nav-menu" aria-hidden="true"></span> Auth Required
-            </NavLink>
-        </div>
-
+    <div class="drawer-body">
         <AuthorizeView>
             <Authorized>
-                <div class="nav-item px-3">
-                    <NavLink class="nav-link" href="Account/Manage">
-                        <span class="bi bi-person-fill-nav-menu" aria-hidden="true"></span> @context.User.Identity?.Name
-                    </NavLink>
-                </div>
-                <div class="nav-item px-3">
-                    <form action="Account/Logout" method="post">
-                        <AntiforgeryToken />
-                        <input type="hidden" name="ReturnUrl" value="@currentUrl" />
-                        <button type="submit" class="nav-link">
-                            <span class="bi bi-arrow-bar-left-nav-menu" aria-hidden="true"></span> Logout
-                        </button>
-                    </form>
+                <div class="menu-profile">
+                    <span class="profile-avatar" aria-hidden="true">@(context.User.Identity?.Name?.FirstOrDefault().ToString().ToUpperInvariant() ?? "●")</span>
+                    <span class="profile-name">@context.User.Identity?.Name</span>
                 </div>
             </Authorized>
             <NotAuthorized>
-                <div class="nav-item px-3">
-                    <NavLink class="nav-link" href="Account/Register">
-                        <span class="bi bi-person-nav-menu" aria-hidden="true"></span> Register
-                    </NavLink>
-                </div>
-                <div class="nav-item px-3">
-                    <NavLink class="nav-link" href="Account/Login">
-                        <span class="bi bi-person-badge-nav-menu" aria-hidden="true"></span> Login
-                    </NavLink>
-                </div>
+                <p class="menu-welcome">Velkommen til DelMedHjertet</p>
             </NotAuthorized>
         </AuthorizeView>
-    </nav>
-</div>
-
-@code {
-    private string? currentUrl;
-
-    protected override void OnInitialized()
-    {
-        currentUrl = NavigationManager.ToBaseRelativePath(NavigationManager.Uri);
-        NavigationManager.LocationChanged += OnLocationChanged;
-    }
-
-    private void OnLocationChanged(object? sender, LocationChangedEventArgs e)
-    {
-        currentUrl = NavigationManager.ToBaseRelativePath(e.Location);
-        StateHasChanged();
-    }
-
-    public void Dispose()
-    {
-        NavigationManager.LocationChanged -= OnLocationChanged;
-    }
-}
-
+        <nav aria-label="Hovedmenu" class="drawer-nav">
+            <a href="/gives-vaek">Gives væk</a>
+            <a href="/soeges">Søges</a>
+            <AuthorizeView>
+                <Authorized>
+                    <a href="/beskeder">Beskeder <small>Kommer snart</small></a>
+                    <a href="/Account/Manage">Min side</a>
+                    <hr />
+                    <a href="/opret-opslag">Opret opslag <small>Kommer snart</small></a>
+                    <form action="Account/Logout" method="post">
+                        <AntiforgeryToken />
+                        <input type="hidden" name="ReturnUrl" value="" />
+                        <button type="submit">Log ud</button>
+                    </form>
+                </Authorized>
+                <NotAuthorized>
+                    <hr />
+                    <a href="/Account/Login">Log ind</a>
+                    <a class="menu-register" href="/Account/Register">Opret konto</a>
+                </NotAuthorized>
+            </AuthorizeView>
+        </nav>
+    </div>
+</dialog>

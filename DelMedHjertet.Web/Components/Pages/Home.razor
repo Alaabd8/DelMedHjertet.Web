@@ -1,7 +1,38 @@
-﻿@page "/"
+@page "/"
 
-<PageTitle>Home</PageTitle>
+<PageTitle>DelMedHjertet – Glæde har ingen pris</PageTitle>
 
-<h1>Hello, world!</h1>
+<section class="welcome-card" aria-labelledby="welcome-title">
+    <div class="welcome-content">
+        <span class="welcome-badge"><span aria-hidden="true">♡</span> Del med hjertet</span>
+        <h1 id="welcome-title">Giv ting gratis videre — eller efterlys det, du mangler</h1>
+        <p class="welcome-description">
+            DelMedHjertet samler to slags opslag: ting, der <strong>gives væk</strong>,
+            og ting, der <strong>søges</strong>. Du kan se alt uden at logge ind.
+            Opret en konto, når du vil oprette opslag eller kontakte andre.
+        </p>
+        <div class="welcome-actions">
+            <a class="share-button share-button-green" href="/gives-vaek">Se ting der gives væk</a>
+            <a class="share-button share-button-orange" href="/soeges">Se hvad andre søger</a>
+        </div>
+        <div class="city-search">
+            <label for="city-choice">Find ting nær dig</label>
+            <div class="city-search-row">
+                <select id="city-choice" disabled aria-describedby="city-help">
+                    <option>Vælg en by …</option>
+                </select>
+                <button type="button" class="share-button share-button-green" disabled>Se ting i byen</button>
+            </div>
+            <small id="city-help">Annoncer og bysøgning er på vej.</small>
+        </div>
+    </div>
+</section>
 
-Welcome to your new app.
+<section class="steps-grid" aria-label="Sådan kommer det til at fungere">
+    <StepCard Number="1" Title="Opret et opslag"
+              Description="Fortæl kort, hvad du giver væk eller søger, og hvilken by det gælder." />
+    <StepCard Number="2" Title="Reservér"
+              Description="En annonce kan kun have én aktiv reservation ad gangen — først til mølle." />
+    <StepCard Number="3" Title="Aftal afhentning"
+              Description="Ejeren markerer opslaget som afhentet, når tingen har fået et nyt hjem." />
+</section>

@@ -1,0 +1,11 @@
+<article class="step-card">
+    <h2>@Number. @Title</h2>
+    <p>@Description</p>
+    <span class="step-number" aria-hidden="true">@Number</span>
+</article>
+
+@code {
+    [Parameter, EditorRequired] public string Number { get; set; } = "";
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+    [Parameter, EditorRequired] public string Description { get; set; } = "";
+}
