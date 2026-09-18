@@ -1,0 +1,27 @@
+using DelMedHjertet.Domain.Entities;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
+
+namespace DelMedHjertet.Infrastructure.Data;
+
+public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options)
+    : IdentityDbContext<ApplicationUser>(options)
+{
+    public DbSet<User> UserProfiles => Set<User>();
+
+    protected override void OnModelCreating(ModelBuilder builder)
+    {
+        base.OnModelCreating(builder);
+        builder.Entity<ApplicationUser>().HasIndex(user => user.NormalizedEmail)
+            .HasDatabaseName("EmailIndex").IsUnique().HasFilter("[NormalizedEmail] IS NOT NULL");
+        builder.Entity<User>(entity =>
+        {
+            entity.ToTable("UserProfiles");
+            entity.HasKey(user => user.Id);
+            entity.Property(user => user.Id).HasMaxLength(450);
+            entity.Property(user => user.Name).HasMaxLength(User.MaxNameLength).IsRequired();
+            entity.HasOne<ApplicationUser>().WithOne().HasForeignKey<User>(user => user.Id)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+    }
+}
