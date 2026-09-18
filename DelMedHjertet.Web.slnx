@@ -1,0 +1,8 @@
+<Solution>
+  <Project Path="DelMedHjertet.API/DelMedHjertet.API.csproj" Id="3cc69dc4-8737-4ca8-81ce-7705f4b34935" />
+  <Project Path="DelMedHjertet.Application/DelMedHjertet.Application.csproj" />
+  <Project Path="DelMedHjertet.Domain/DelMedHjertet.Domain.csproj" />
+  <Project Path="DelMedHjertet.Infrastructure/DelMedHjertet.Infrastructure.csproj" />
+  <Project Path="DelMedHjertet.Test/DelMedHjertet.Test.csproj" />
+  <Project Path="DelMedHjertet.Web/DelMedHjertet.Web.csproj" />
+</Solution>
