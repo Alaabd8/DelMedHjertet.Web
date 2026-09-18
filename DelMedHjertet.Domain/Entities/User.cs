@@ -1,6 +1,6 @@
 namespace DelMedHjertet.Domain.Entities;
 
-public sealed class User
+public sealed class User : EntityBase
 {
     public const int MaxNameLength = 100;
     public string Id { get; private set; } = "";
