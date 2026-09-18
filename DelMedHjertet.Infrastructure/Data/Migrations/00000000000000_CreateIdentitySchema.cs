@@ -3,7 +3,7 @@ using System;
 
 #nullable disable
 
-namespace DelMedHjertet.Web.Migrations
+namespace DelMedHjertet.Infrastructure.Migrations
 {
     /// <inheritdoc />
     public partial class CreateIdentitySchema : Migration

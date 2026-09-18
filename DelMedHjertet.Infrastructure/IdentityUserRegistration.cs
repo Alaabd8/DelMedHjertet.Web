@@ -1,0 +1,41 @@
+using DelMedHjertet.Application.UserApp;
+using DelMedHjertet.Domain.Entities;
+using DelMedHjertet.Infrastructure.Data;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.Data.SqlClient;
+using Microsoft.EntityFrameworkCore;
+
+namespace DelMedHjertet.Infrastructure;
+
+public sealed class IdentityUserRegistration(
+    UserManager<ApplicationUser> users,
+    ApplicationDbContext db) : IUserRegistration
+{
+    public async Task<RegistrationResult> CreateAsync(User profile, string email, string password,
+        CancellationToken cancellationToken = default)
+    {
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        var account = new ApplicationUser { Id = profile.Id, UserName = email, Email = email };
+        try
+        {
+            var result = await users.CreateAsync(account, password);
+            if (!result.Succeeded)
+                return RegistrationResult.Failure(result.Errors.Select(error =>
+                    error.Code is "DuplicateUserName" or "DuplicateEmail"
+                        ? "Brugeren kunne ikke oprettes med de angivne oplysninger."
+                        : error.Description).ToArray());
+
+            db.UserProfiles.Add(profile);
+            await db.SaveChangesAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+            return new RegistrationResult(profile.Id, []);
+        }
+        catch (DbUpdateException exception) when (
+            exception.InnerException is SqlException { Number: 2601 or 2627 })
+        {
+            // The database unique index also protects concurrent registrations.
+            return RegistrationResult.Failure("Brugeren kunne ikke oprettes med de angivne oplysninger.");
+        }
+        // Disposal rolls back both writes if validation, a DB operation or commit fails.
+    }
+}
