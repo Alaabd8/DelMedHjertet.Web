@@ -22,9 +22,10 @@ public class DelMedHjertetDbContext : IdentityDbContext<ApplicationUser>
         {
             entity.ToTable("UserProfiles");
             entity.HasKey(user => user.Id);
-            entity.Property(user => user.Id).HasMaxLength(450);
+            entity.Property(user => user.IdentityUserId).HasMaxLength(450).IsRequired();
+            entity.HasIndex(user => user.IdentityUserId).IsUnique();
             entity.Property(user => user.Name).HasMaxLength(User.MaxNameLength).IsRequired();
-            entity.HasOne<ApplicationUser>().WithOne().HasForeignKey<User>(user => user.Id)
+            entity.HasOne<ApplicationUser>().WithOne().HasForeignKey<User>(user => user.IdentityUserId)
                 .OnDelete(DeleteBehavior.Cascade);
         });
     }

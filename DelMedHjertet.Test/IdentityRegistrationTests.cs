@@ -84,7 +84,7 @@ public class UserCommandHandlerTests
             Password = password;
             CapturedPassword = password;
             CapturedCancellationToken = cancellationToken;
-            Result = new RegistrationResult(profile.Id, []);
+            Result = new RegistrationResult(profile.IdentityUserId, []);
             return Task.FromResult(Result);
         }
     }

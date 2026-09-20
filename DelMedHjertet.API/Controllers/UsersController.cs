@@ -28,8 +28,7 @@ public sealed class UsersController(UserCommandHandler handler, ILogger<UsersCon
             logger.LogError(exception, "Registration failed unexpectedly for {Email}.", command.Email);
             return Problem(
                 statusCode: StatusCodes.Status500InternalServerError,
-                title: "Registrering mislykkedes",
-                detail: exception.Message);
+                title: "Registrering mislykkedes");
         }
     }
 }

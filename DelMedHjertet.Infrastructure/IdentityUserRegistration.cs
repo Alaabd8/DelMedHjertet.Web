@@ -15,7 +15,7 @@ public sealed class IdentityUserRegistration(
         CancellationToken cancellationToken = default)
     {
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
-        var account = new ApplicationUser { Id = profile.Id, UserName = email, Email = email };
+        var account = new ApplicationUser { Id = profile.IdentityUserId, UserName = email, Email = email };
         try
         {
             var result = await users.CreateAsync(account, password);
@@ -28,7 +28,7 @@ public sealed class IdentityUserRegistration(
             db.UserProfiles.Add(profile);
             await db.SaveChangesAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);
-            return new RegistrationResult(profile.Id, []);
+            return new RegistrationResult(profile.IdentityUserId, []);
         }
         catch (DbUpdateException exception) when (
             exception.InnerException is SqlException { Number: 2601 or 2627 })

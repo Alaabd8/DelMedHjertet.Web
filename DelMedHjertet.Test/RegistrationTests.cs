@@ -35,7 +35,7 @@ public class RegistrationTests
         Assert.Equal("Alaa", fake.Profile!.Name);
         Assert.Equal("a@example.com", fake.Email);
         Assert.Equal(" password with spaces ", fake.Password);
-        Assert.Equal(fake.Profile.Id, result.UserId);
+        Assert.Equal(fake.Profile.IdentityUserId, result.UserId);
     }
 
     private sealed class RecordingRegistration : IUserRegistration
@@ -48,7 +48,7 @@ public class RegistrationTests
             CancellationToken cancellationToken = default)
         {
             Called = true; Profile = profile; Email = email; Password = password;
-            return Task.FromResult(new RegistrationResult(profile.Id, []));
+            return Task.FromResult(new RegistrationResult(profile.IdentityUserId, []));
         }
     }
 }
