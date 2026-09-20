@@ -20,9 +20,9 @@ public static class DependencyInjection
             options.SignIn.RequireConfirmedAccount = requireConfirmedAccount;
             options.Stores.SchemaVersion = IdentitySchemaVersions.Version3;
             options.Password.RequiredLength = PasswordRules.MinLength;
-            options.Password.RequireDigit = false;
-            options.Password.RequireLowercase = false;
-            options.Password.RequireUppercase = false;
+            options.Password.RequireDigit = true;
+            options.Password.RequireLowercase = true;
+            options.Password.RequireUppercase = true;
             options.Password.RequireNonAlphanumeric = false;
         }).AddEntityFrameworkStores<DelMedHjertetDbContext>()
           .AddSignInManager()

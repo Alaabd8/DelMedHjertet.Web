@@ -7,7 +7,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace DelMedHjertet.Infrastructure;
 
-public sealed class IdentityUserRegistration(
+public class IdentityUserRegistration(
     UserManager<ApplicationUser> users,
     DelMedHjertetDbContext db) : IUserRegistration
 {

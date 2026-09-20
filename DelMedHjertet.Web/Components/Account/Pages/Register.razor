@@ -134,6 +134,7 @@
 
         [Required]
         [StringLength(DelMedHjertet.Application.UserApp.PasswordRules.MaxLength, MinimumLength = DelMedHjertet.Application.UserApp.PasswordRules.MinLength, ErrorMessage = "Adgangskoden skal være mellem {2} og {1} tegn.")]
+        [RegularExpression(@"^(?=.*[a-zæøå])(?=.*[A-ZÆØÅ])(?=.*d).+$", ErrorMessage = "Adgangskoden skal indeholde mindst ét stort bogstav, ét lille bogstav og ét tal.")]
         [DataType(DataType.Password)]
         [Display(Name = "Password")]
         public string Password { get; set; } = "";

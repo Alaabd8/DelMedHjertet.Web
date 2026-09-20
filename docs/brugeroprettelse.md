@@ -25,15 +25,12 @@ ISP: interfacet har kun én operation. OCP: en anden implementering kan injicere
 LSP: enhver implementering skal overholde kontrakten, herunder atomisk lagring.
 SOLID betyder ikke, at alle klasser skal have et interface.
 
-De eksisterende tomme UserRepository, IUserRepository og UserQueryService bruges
-ikke til denne use case. Et ekstra repository omkring UserManager ville her
-duplikere det ansvar, som registreringsadapteren allerede har.
 
 ## Regler i denne implementering
 
 - Navn trimmes og skal indeholde 1–100 tegn.
 - E-mail trimmes, valideres og må højst indeholde 256 tegn.
-- Password er 8–128 tegn (`PasswordRules`) og ændres aldrig med Trim. 8 tegn er svagere end 12; til drift bør minimum hæves.
+- Password er 8–128 tegn med mindst ét stort bogstav, ét lille bogstav og ét tal (`PasswordRules`) og ændres aldrig med Trim. 8 tegn er svagere end 12; til drift bør minimum hæves.
 - E-mailbekræftelse er slået fra i Development (`Identity:RequireConfirmedAccount`) og skal være slået til i drift.
 - Identity hasher password. Domain indeholder intet password eller hash.
 - Identity normaliserer e-mail. Unikt databaseindeks beskytter også samtidige forsøg.

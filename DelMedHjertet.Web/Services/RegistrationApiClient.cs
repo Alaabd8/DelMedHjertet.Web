@@ -5,7 +5,7 @@ using DelMedHjertet.Application.UserApp;
 
 namespace DelMedHjertet.Web.Services;
 
-public sealed class RegistrationApiClient(HttpClient client)
+public class RegistrationApiClient(HttpClient client)
 {
     public async Task<RegistrationResult> RegisterAsync(UserCommand command)
     {

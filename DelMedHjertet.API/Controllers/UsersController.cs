@@ -7,7 +7,7 @@ namespace DelMedHjertet.API.Controllers;
 
 [ApiController]
 [Route("api/users")]
-public sealed class UsersController(UserCommandHandler handler, ILogger<UsersController> logger) : ControllerBase
+public class UsersController(UserCommandHandler handler, ILogger<UsersController> logger) : ControllerBase
 {
     [HttpPost]
     [AllowAnonymous]
