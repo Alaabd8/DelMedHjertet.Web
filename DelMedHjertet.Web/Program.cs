@@ -1,8 +1,9 @@
 using DelMedHjertet.Infrastructure;
-using DelMedHjertet.Web.Services;
+using DelMedHjertet.Web.Users;
 using DelMedHjertet.Web.Components;
 using DelMedHjertet.Web.Components.Account;
 using DelMedHjertet.Infrastructure.Data;
+using DelMedHjertet.Infrastructure.Users;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -25,7 +26,8 @@ builder.Services.AddAuthentication(options =>
     .AddIdentityCookies();
 
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection") ?? throw new InvalidOperationException("Connection string 'DefaultConnection' not found.");
-builder.Services.AddRegistrationInfrastructure(connectionString);
+builder.Services.AddRegistrationInfrastructure(connectionString,
+    builder.Configuration.GetValue("Identity:RequireConfirmedAccount", true));
 builder.Services.AddDatabaseDeveloperPageExceptionFilter();
 builder.Services.AddHttpClient<RegistrationApiClient>(client =>
 {

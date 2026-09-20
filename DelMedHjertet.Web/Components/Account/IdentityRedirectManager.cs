@@ -1,10 +1,11 @@
 using DelMedHjertet.Infrastructure.Data;
+using DelMedHjertet.Infrastructure.Users;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Identity;
 
 namespace DelMedHjertet.Web.Components.Account
 {
-    internal sealed class IdentityRedirectManager(NavigationManager navigationManager)
+    internal class IdentityRedirectManager(NavigationManager navigationManager)
     {
         public const string StatusCookieName = "Identity.StatusMessage";
 

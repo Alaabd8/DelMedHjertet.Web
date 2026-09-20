@@ -1,5 +1,5 @@
-using DelMedHjertet.Application.UserApp;
-using DelMedHjertet.Domain.Entities;
+using DelMedHjertet.Application.Users;
+using DelMedHjertet.Domain.Users;
 using Xunit;
 
 namespace DelMedHjertet.Test;
@@ -13,8 +13,8 @@ public class RegistrationTests
         Assert.Throws<ArgumentException>(() => new User("id", name));
 
     [Theory]
-    [InlineData("", "a@example.com", "long-password")]
-    [InlineData("Alaa", "invalid", "long-password")]
+    [InlineData("", "a@example.com", "Long-password1")]
+    [InlineData("Alaa", "invalid", "Long-password1")]
     [InlineData("Alaa", "a@example.com", "short")]
     public async Task InvalidInputDoesNotReachPersistence(string name, string email, string password)
     {
@@ -30,15 +30,15 @@ public class RegistrationTests
     {
         var fake = new RecordingRegistration();
         var result = await new UserCommandHandler(fake).HandleAsync(
-            new UserCommand { Name = " Alaa ", Email = " a@example.com ", Password = " password with spaces " });
+            new UserCommand { Name = " Alaa ", Email = " a@example.com ", Password = " Password 1 with spaces " });
         Assert.True(result.Succeeded);
         Assert.Equal("Alaa", fake.Profile!.Name);
         Assert.Equal("a@example.com", fake.Email);
-        Assert.Equal(" password with spaces ", fake.Password);
-        Assert.Equal(fake.Profile.Id, result.UserId);
+        Assert.Equal(" Password 1 with spaces ", fake.Password);
+        Assert.Equal(fake.Profile.IdentityUserId, result.UserId);
     }
 
-    private sealed class RecordingRegistration : IUserRegistration
+    private class RecordingRegistration : IUserRegistration
     {
         public bool Called { get; private set; }
         public User? Profile { get; private set; }
@@ -48,7 +48,7 @@ public class RegistrationTests
             CancellationToken cancellationToken = default)
         {
             Called = true; Profile = profile; Email = email; Password = password;
-            return Task.FromResult(new RegistrationResult(profile.Id, []));
+            return Task.FromResult(new RegistrationResult(profile.IdentityUserId, []));
         }
     }
 }

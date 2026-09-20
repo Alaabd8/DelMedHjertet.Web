@@ -1,68 +1,91 @@
-using DelMedHjertet.Domain.Entities;
-using DelMedHjertet.Infrastructure;
-using DelMedHjertet.Infrastructure.Data;
-using Microsoft.AspNetCore.Identity;
-using Microsoft.Data.Sqlite;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.DependencyInjection;
+using DelMedHjertet.Application.Users;
+using DelMedHjertet.Domain.Users;
 using Xunit;
 
 namespace DelMedHjertet.Test;
 
-public class IdentityRegistrationTests
+public class UserCommandHandlerTests
 {
     [Fact]
-    public async Task SavesHashedPasswordAndProfileAndRejectsDuplicateEmail()
+    public async Task HandleAsync_ThrowsWhenCommandIsNull()
     {
-        await using var connection = new SqliteConnection("Data Source=:memory:");
-        await connection.OpenAsync();
-        var services = new ServiceCollection();
-        services.AddLogging();
-        services.AddDbContext<ApplicationDbContext>(o => o.UseSqlite(connection));
-        services.AddIdentityCore<ApplicationUser>(o => o.User.RequireUniqueEmail = true)
-            .AddEntityFrameworkStores<ApplicationDbContext>();
-        await using var provider = services.BuildServiceProvider();
-        await using var scope = provider.CreateAsyncScope();
-        var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
-        await db.Database.EnsureCreatedAsync();
-        var manager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
-        var registration = new IdentityUserRegistration(manager, db);
-        const string password = "Test-password-123!";
-        var result = await registration.CreateAsync(new User("first", "Alaa"), "a@example.com", password);
-        Assert.True(result.Succeeded);
-        var account = await manager.FindByIdAsync("first");
-        Assert.NotNull(account);
-        Assert.NotEqual(password, account.PasswordHash);
-        Assert.True(await manager.CheckPasswordAsync(account, password));
-        Assert.Equal("Alaa", (await db.UserProfiles.SingleAsync()).Name);
+        var handler = new UserCommandHandler(new FakeUserRegistration());
 
-        var duplicate = await registration.CreateAsync(new User("second", "Other"), "A@EXAMPLE.COM", password);
-        Assert.False(duplicate.Succeeded);
-        Assert.Equal(1, await db.Users.CountAsync());
-        Assert.Equal(1, await db.UserProfiles.CountAsync());
+        await Assert.ThrowsAsync<ArgumentNullException>(() => handler.HandleAsync(null!));
+    }
+
+    [Theory]
+    [InlineData("", "a@example.com", "Test-password-123!", "Navn skal være mellem 1 og 100 tegn.")]
+    [InlineData("   ", "a@example.com", "Test-password-123!", "Navn skal være mellem 1 og 100 tegn.")]
+    [InlineData("Alaa", "", "Test-password-123!", "Indtast en gyldig e-mail.")]
+    [InlineData("Alaa", "not-an-email", "Test-password-123!", "Indtast en gyldig e-mail.")]
+    [InlineData("Alaa", "a@example.com", "short", "Adgangskoden skal være mellem 8 og 128 tegn og indeholde mindst ét stort bogstav, ét lille bogstav og ét tal.")]
+    public async Task HandleAsync_RejectsInvalidInput(
+        string name,
+        string email,
+        string password,
+        string expectedError)
+    {
+        var registration = new FakeUserRegistration();
+        var handler = new UserCommandHandler(registration);
+
+        var result = await handler.HandleAsync(new UserCommand
+        {
+            Name = name,
+            Email = email,
+            Password = password
+        });
+
+        Assert.False(result.Succeeded);
+        Assert.Equal([expectedError], result.Errors);
+        Assert.False(registration.WasCalled);
     }
 
     [Fact]
-    public async Task ProfileWriteFailureRollsBackIdentityAccount()
+    public async Task HandleAsync_TrimmsEmailAndDelegatesToRegistration()
     {
-        await using var connection = new SqliteConnection("Data Source=:memory:");
-        await connection.OpenAsync();
-        var services = new ServiceCollection();
-        services.AddLogging();
-        services.AddDbContext<ApplicationDbContext>(o => o.UseSqlite(connection));
-        services.AddIdentityCore<ApplicationUser>().AddEntityFrameworkStores<ApplicationDbContext>();
-        await using var provider = services.BuildServiceProvider();
-        await using var scope = provider.CreateAsyncScope();
-        var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
-        await db.Database.EnsureCreatedAsync();
-        await db.Database.ExecuteSqlRawAsync(
-            "CREATE TRIGGER RejectProfile BEFORE INSERT ON UserProfiles BEGIN SELECT RAISE(ABORT, 'forced failure'); END;");
-        var manager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
-        var registration = new IdentityUserRegistration(manager, db);
-        await Assert.ThrowsAsync<DbUpdateException>(() => registration.CreateAsync(
-            new User("rollback", "Alaa"), "rollback@example.com", "Test-password-123!"));
-        db.ChangeTracker.Clear();
-        Assert.Empty(await db.Users.ToListAsync());
-        Assert.Empty(await db.UserProfiles.ToListAsync());
+        var registration = new FakeUserRegistration();
+        var handler = new UserCommandHandler(registration);
+        var command = new UserCommand
+        {
+            Name = "  Alaa  ",
+            Email = "  a@example.com  ",
+            Password = "Test-password-123!"
+        };
+
+        var result = await handler.HandleAsync(command);
+
+        Assert.True(result.Succeeded);
+        Assert.Equal(registration.Result, result);
+        Assert.True(registration.WasCalled);
+        Assert.NotNull(registration.Profile);
+        Assert.Equal("Alaa", registration.Profile!.Name);
+        Assert.Equal("a@example.com", registration.Email);
+        Assert.Equal(command.Password, registration.Password);
+        Assert.Equal(command.Password, registration.CapturedPassword);
+    }
+
+    private class FakeUserRegistration : IUserRegistration
+    {
+        public bool WasCalled { get; private set; }
+        public User? Profile { get; private set; }
+        public string? Email { get; private set; }
+        public string? Password { get; private set; }
+        public string? CapturedPassword { get; private set; }
+        public CancellationToken CapturedCancellationToken { get; private set; }
+        public RegistrationResult Result { get; private set; } = new("user-1", []);
+
+        public Task<RegistrationResult> CreateAsync(User profile, string email, string password,
+            CancellationToken cancellationToken = default)
+        {
+            WasCalled = true;
+            Profile = profile;
+            Email = email;
+            Password = password;
+            CapturedPassword = password;
+            CapturedCancellationToken = cancellationToken;
+            Result = new RegistrationResult(profile.IdentityUserId, []);
+            return Task.FromResult(Result);
+        }
     }
 }

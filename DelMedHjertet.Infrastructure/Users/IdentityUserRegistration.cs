@@ -1,21 +1,22 @@
-using DelMedHjertet.Application.UserApp;
-using DelMedHjertet.Domain.Entities;
+using DelMedHjertet.Application.Users;
+using DelMedHjertet.Domain.Users;
 using DelMedHjertet.Infrastructure.Data;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 
-namespace DelMedHjertet.Infrastructure;
+namespace DelMedHjertet.Infrastructure.Users;
 
-public sealed class IdentityUserRegistration(
+public class IdentityUserRegistration(
     UserManager<ApplicationUser> users,
-    ApplicationDbContext db) : IUserRegistration
+    DelMedHjertetDbContext db,
+    IUserRepository userRepository) : IUserRegistration
 {
     public async Task<RegistrationResult> CreateAsync(User profile, string email, string password,
         CancellationToken cancellationToken = default)
     {
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
-        var account = new ApplicationUser { Id = profile.Id, UserName = email, Email = email };
+        var account = new ApplicationUser { Id = profile.IdentityUserId, UserName = email, Email = email };
         try
         {
             var result = await users.CreateAsync(account, password);
@@ -25,10 +26,9 @@ public sealed class IdentityUserRegistration(
                         ? "Brugeren kunne ikke oprettes med de angivne oplysninger."
                         : error.Description).ToArray());
 
-            db.UserProfiles.Add(profile);
-            await db.SaveChangesAsync(cancellationToken);
+            await userRepository.AddAsync(profile, cancellationToken);
             await transaction.CommitAsync(cancellationToken);
-            return new RegistrationResult(profile.Id, []);
+            return new RegistrationResult(profile.IdentityUserId, []);
         }
         catch (DbUpdateException exception) when (
             exception.InnerException is SqlException { Number: 2601 or 2627 })

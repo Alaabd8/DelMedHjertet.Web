@@ -1,31 +1,35 @@
-using DelMedHjertet.Application.UserApp;
+using DelMedHjertet.Application.Users;
+using DelMedHjertet.Infrastructure.Users;
 using DelMedHjertet.Infrastructure.Data;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace DelMedHjertet.Infrastructure;
 
 public static class DependencyInjection
 {
-    public static IServiceCollection AddRegistrationInfrastructure(
-        this IServiceCollection services, string connectionString)
+    public static IServiceCollection AddRegistrationInfrastructure(this IServiceCollection services, string connectionString,
+        bool requireConfirmedAccount = true)
     {
-        services.AddDbContext<ApplicationDbContext>(options => options.UseSqlServer(connectionString));
+        services.AddDbContext<DelMedHjertetDbContext>(options =>
+            options.UseSqlServer(connectionString));
         services.AddIdentityCore<ApplicationUser>(options =>
         {
             options.User.RequireUniqueEmail = true;
-            options.SignIn.RequireConfirmedAccount = true;
+            options.SignIn.RequireConfirmedAccount = requireConfirmedAccount;
             options.Stores.SchemaVersion = IdentitySchemaVersions.Version3;
-            options.Password.RequiredLength = 12;
-            options.Password.RequireDigit = false;
-            options.Password.RequireLowercase = false;
-            options.Password.RequireUppercase = false;
+            options.Password.RequiredLength = PasswordRules.MinLength;
+            options.Password.RequireDigit = true;
+            options.Password.RequireLowercase = true;
+            options.Password.RequireUppercase = true;
             options.Password.RequireNonAlphanumeric = false;
-        }).AddEntityFrameworkStores<ApplicationDbContext>()
+        }).AddEntityFrameworkStores<DelMedHjertetDbContext>()
           .AddSignInManager()
           .AddDefaultTokenProviders();
 
+        services.AddScoped<IUserRepository, UserRepository>();
         services.AddScoped<IUserRegistration, IdentityUserRegistration>();
         services.AddScoped<UserCommandHandler>();
         return services;

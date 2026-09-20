@@ -1,4 +1,4 @@
-﻿namespace DelMedHjertet.Domain.Entities
+﻿namespace DelMedHjertet.Domain.Shared
 {
     public class EntityBase
     {

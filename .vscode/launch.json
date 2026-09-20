@@ -1,0 +1,31 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "API (https://localhost:7011)",
+            "type": "coreclr",
+            "request": "launch",
+            "program": "dotnet",
+            "args": [ "run", "--no-build", "--project", "${workspaceFolder}/DelMedHjertet.API", "--launch-profile", "https" ],
+            "cwd": "${workspaceFolder}/DelMedHjertet.API",
+            "console": "integratedTerminal"
+        },
+        {
+            "name": "Web (https://localhost:7032)",
+            "type": "coreclr",
+            "request": "launch",
+            "program": "dotnet",
+            "args": [ "run", "--no-build", "--project", "${workspaceFolder}/DelMedHjertet.Web", "--launch-profile", "https" ],
+            "cwd": "${workspaceFolder}/DelMedHjertet.Web",
+            "console": "integratedTerminal"
+        }
+    ],
+    "compounds": [
+        {
+            "name": "API + Web",
+            "configurations": [ "API (https://localhost:7011)", "Web (https://localhost:7032)" ],
+            "preLaunchTask": "build",
+            "stopAll": true
+        }
+    ]
+}

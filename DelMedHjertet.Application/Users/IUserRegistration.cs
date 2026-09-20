@@ -1,6 +1,6 @@
-using DelMedHjertet.Domain.Entities;
+using DelMedHjertet.Domain.Users;
 
-namespace DelMedHjertet.Application.UserApp;
+namespace DelMedHjertet.Application.Users;
 
 public interface IUserRegistration
 {

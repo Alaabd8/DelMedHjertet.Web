@@ -6,9 +6,10 @@
 @using Microsoft.AspNetCore.Identity
 @using Microsoft.AspNetCore.WebUtilities
 @using DelMedHjertet.Infrastructure.Data
+@using DelMedHjertet.Infrastructure.Users
 
 @inject UserManager<ApplicationUser> UserManager
-@inject DelMedHjertet.Web.Services.RegistrationApiClient RegistrationClient
+@inject DelMedHjertet.Web.Users.RegistrationApiClient RegistrationClient
 @inject SignInManager<ApplicationUser> SignInManager
 @inject IEmailSender<ApplicationUser> EmailSender
 @inject ILogger<Register> Logger
@@ -133,7 +134,8 @@
         public string Email { get; set; } = "";
 
         [Required]
-        [StringLength(128, ErrorMessage = "The {0} must be at least {2} and at max {1} characters long.", MinimumLength = 12)]
+        [StringLength(DelMedHjertet.Application.Users.PasswordRules.MaxLength, MinimumLength = DelMedHjertet.Application.Users.PasswordRules.MinLength, ErrorMessage = "Adgangskoden skal være mellem {2} og {1} tegn.")]
+        [RegularExpression(@"^(?=.*[a-zæøå])(?=.*[A-ZÆØÅ])(?=.*[0-9]).+$", ErrorMessage = "Adgangskoden skal indeholde mindst ét stort bogstav, ét lille bogstav og ét tal.")]
         [DataType(DataType.Password)]
         [Display(Name = "Password")]
         public string Password { get; set; } = "";
