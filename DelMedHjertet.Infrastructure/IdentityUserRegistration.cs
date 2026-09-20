@@ -9,7 +9,8 @@ namespace DelMedHjertet.Infrastructure;
 
 public class IdentityUserRegistration(
     UserManager<ApplicationUser> users,
-    DelMedHjertetDbContext db) : IUserRegistration
+    DelMedHjertetDbContext db,
+    IUserRepository userRepository) : IUserRegistration
 {
     public async Task<RegistrationResult> CreateAsync(User profile, string email, string password,
         CancellationToken cancellationToken = default)
@@ -25,8 +26,7 @@ public class IdentityUserRegistration(
                         ? "Brugeren kunne ikke oprettes med de angivne oplysninger."
                         : error.Description).ToArray());
 
-            db.UserProfiles.Add(profile);
-            await db.SaveChangesAsync(cancellationToken);
+            await userRepository.AddAsync(profile, cancellationToken);
             await transaction.CommitAsync(cancellationToken);
             return new RegistrationResult(profile.IdentityUserId, []);
         }

@@ -1,4 +1,5 @@
 using DelMedHjertet.Application.UserApp;
+using DelMedHjertet.Infrastructure.Database;
 using DelMedHjertet.Infrastructure.Data;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -28,6 +29,7 @@ public static class DependencyInjection
           .AddSignInManager()
           .AddDefaultTokenProviders();
 
+        services.AddScoped<IUserRepository, UserRepository>();
         services.AddScoped<IUserRegistration, IdentityUserRegistration>();
         services.AddScoped<UserCommandHandler>();
         return services;
