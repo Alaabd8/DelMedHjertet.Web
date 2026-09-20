@@ -7,7 +7,7 @@ namespace DelMedHjertet.API.Controllers;
 
 [ApiController]
 [Route("api/users")]
-public sealed class UsersController(UserCommandHandler handler) : ControllerBase
+public sealed class UsersController(UserCommandHandler handler, ILogger<UsersController> logger) : ControllerBase
 {
     [HttpPost]
     [AllowAnonymous]
@@ -16,9 +16,20 @@ public sealed class UsersController(UserCommandHandler handler) : ControllerBase
     public async Task<ActionResult<RegistrationResult>> Register(
         UserCommand command, CancellationToken cancellationToken)
     {
-        var result = await handler.HandleAsync(command, cancellationToken);
-        return result.Succeeded
-            ? StatusCode(StatusCodes.Status201Created, result)
-            : BadRequest(result);
+        try
+        {
+            var result = await handler.HandleAsync(command, cancellationToken);
+            return result.Succeeded
+                ? StatusCode(StatusCodes.Status201Created, result)
+                : BadRequest(result);
+        }
+        catch (Exception exception)
+        {
+            logger.LogError(exception, "Registration failed unexpectedly for {Email}.", command.Email);
+            return Problem(
+                statusCode: StatusCodes.Status500InternalServerError,
+                title: "Registrering mislykkedes",
+                detail: exception.Message);
+        }
     }
 }

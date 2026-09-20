@@ -4,9 +4,13 @@ using Microsoft.EntityFrameworkCore;
 
 namespace DelMedHjertet.Infrastructure.Data;
 
-public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options)
-    : IdentityDbContext<ApplicationUser>(options)
+public class DelMedHjertetDbContext : IdentityDbContext<ApplicationUser>
 {
+    public DelMedHjertetDbContext(DbContextOptions<DelMedHjertetDbContext> options)
+        : base(options)
+    {
+    }
+
     public DbSet<User> UserProfiles => Set<User>();
 
     protected override void OnModelCreating(ModelBuilder builder)

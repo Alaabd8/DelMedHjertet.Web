@@ -12,21 +12,29 @@ public sealed class RegistrationApiClient(HttpClient client)
         try
         {
             using var response = await client.PostAsJsonAsync("api/users", command);
+            var body = await response.Content.ReadAsStringAsync();
+
             if (response.StatusCode == HttpStatusCode.TooManyRequests)
                 return RegistrationResult.Failure("For mange forsøg. Vent et minut og prøv igen.");
+
             if (response.StatusCode is HttpStatusCode.Created or HttpStatusCode.BadRequest)
             {
-                var result = await response.Content.ReadFromJsonAsync<RegistrationResult>();
-                if (result is not null && result.Errors is not null &&
-                    (response.StatusCode == HttpStatusCode.Created ? result.Succeeded : !result.Succeeded))
+                var result = JsonSerializer.Deserialize<RegistrationResult>(body,
+                    new JsonSerializerOptions(JsonSerializerDefaults.Web));
+
+                if (result is not null)
                     return result;
             }
+
+            if (!string.IsNullOrWhiteSpace(body))
+                return RegistrationResult.Failure($"API-svar ({(int)response.StatusCode}): {body}");
+
+            return RegistrationResult.Failure(
+                $"API-svar ({(int)response.StatusCode}): {response.ReasonPhrase ?? "Ukendt fejl"}");
         }
         catch (Exception exception) when (exception is HttpRequestException or TaskCanceledException or JsonException)
         {
-            // Never display server exceptions or log the registration payload.
+            return RegistrationResult.Failure($"Kunne ikke kontakte registrerings-API'et: {exception.Message}");
         }
-        return RegistrationResult.Failure(
-            "Svaret kunne ikke bekræftes. Tjek om kontoen er oprettet, før du prøver igen.");
     }
 }

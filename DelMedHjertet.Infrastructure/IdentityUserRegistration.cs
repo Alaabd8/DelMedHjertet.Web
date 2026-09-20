@@ -9,7 +9,7 @@ namespace DelMedHjertet.Infrastructure;
 
 public sealed class IdentityUserRegistration(
     UserManager<ApplicationUser> users,
-    ApplicationDbContext db) : IUserRegistration
+    DelMedHjertetDbContext db) : IUserRegistration
 {
     public async Task<RegistrationResult> CreateAsync(User profile, string email, string password,
         CancellationToken cancellationToken = default)

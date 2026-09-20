@@ -10,8 +10,8 @@ using System;
 
 namespace DelMedHjertet.Infrastructure.Migrations
 {
-    [DbContext(typeof(ApplicationDbContext))]
-    partial class ApplicationDbContextModelSnapshot : ModelSnapshot
+    [DbContext(typeof(DelMedHjertetDbContext))]
+    partial class DelMedHjertetDbContextModelSnapshot : ModelSnapshot
     {
         protected override void BuildModel(ModelBuilder modelBuilder)
         {

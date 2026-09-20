@@ -11,7 +11,7 @@ using System;
 
 namespace DelMedHjertet.Infrastructure.Migrations
 {
-    [DbContext(typeof(ApplicationDbContext))]
+    [DbContext(typeof(DelMedHjertetDbContext))]
     [Migration("20260918000100_AddUserProfiles")]
     partial class AddUserProfiles
     {
