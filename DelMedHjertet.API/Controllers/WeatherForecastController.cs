@@ -1,6 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 
-namespace DelMedHjertet.API.Controllers
+namespace DelMedHjertet.API.Users
 {
     [ApiController]
     [Route("[controller]")]

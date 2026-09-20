@@ -22,7 +22,7 @@ namespace DelMedHjertet.Infrastructure.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
-            modelBuilder.Entity("DelMedHjertet.Domain.Entities.User", b =>
+            modelBuilder.Entity("DelMedHjertet.Domain.Users.User", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -48,7 +48,7 @@ namespace DelMedHjertet.Infrastructure.Migrations
                     b.ToTable("UserProfiles", (string)null);
                 });
 
-            modelBuilder.Entity("DelMedHjertet.Infrastructure.Data.ApplicationUser", b =>
+            modelBuilder.Entity("DelMedHjertet.Infrastructure.Users.ApplicationUser", b =>
                 {
                     b.Property<string>("Id")
                         .HasColumnType("nvarchar(450)");
@@ -270,11 +270,11 @@ namespace DelMedHjertet.Infrastructure.Migrations
                     b.ToTable("AspNetUserTokens", (string)null);
                 });
 
-            modelBuilder.Entity("DelMedHjertet.Domain.Entities.User", b =>
+            modelBuilder.Entity("DelMedHjertet.Domain.Users.User", b =>
                 {
-                    b.HasOne("DelMedHjertet.Infrastructure.Data.ApplicationUser", null)
+                    b.HasOne("DelMedHjertet.Infrastructure.Users.ApplicationUser", null)
                         .WithOne()
-                        .HasForeignKey("DelMedHjertet.Domain.Entities.User", "IdentityUserId")
+                        .HasForeignKey("DelMedHjertet.Domain.Users.User", "IdentityUserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
@@ -290,7 +290,7 @@ namespace DelMedHjertet.Infrastructure.Migrations
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserClaim<string>", b =>
                 {
-                    b.HasOne("DelMedHjertet.Infrastructure.Data.ApplicationUser", null)
+                    b.HasOne("DelMedHjertet.Infrastructure.Users.ApplicationUser", null)
                         .WithMany()
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -299,7 +299,7 @@ namespace DelMedHjertet.Infrastructure.Migrations
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserLogin<string>", b =>
                 {
-                    b.HasOne("DelMedHjertet.Infrastructure.Data.ApplicationUser", null)
+                    b.HasOne("DelMedHjertet.Infrastructure.Users.ApplicationUser", null)
                         .WithMany()
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -308,7 +308,7 @@ namespace DelMedHjertet.Infrastructure.Migrations
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserPasskey<string>", b =>
                 {
-                    b.HasOne("DelMedHjertet.Infrastructure.Data.ApplicationUser", null)
+                    b.HasOne("DelMedHjertet.Infrastructure.Users.ApplicationUser", null)
                         .WithMany()
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -365,7 +365,7 @@ namespace DelMedHjertet.Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("DelMedHjertet.Infrastructure.Data.ApplicationUser", null)
+                    b.HasOne("DelMedHjertet.Infrastructure.Users.ApplicationUser", null)
                         .WithMany()
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -374,7 +374,7 @@ namespace DelMedHjertet.Infrastructure.Migrations
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserToken<string>", b =>
                 {
-                    b.HasOne("DelMedHjertet.Infrastructure.Data.ApplicationUser", null)
+                    b.HasOne("DelMedHjertet.Infrastructure.Users.ApplicationUser", null)
                         .WithMany()
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)

@@ -1,4 +1,4 @@
-namespace DelMedHjertet.Application.UserApp;
+namespace DelMedHjertet.Application.Users;
 
 public record RegistrationResult(string? UserId, string[] Errors)
 {

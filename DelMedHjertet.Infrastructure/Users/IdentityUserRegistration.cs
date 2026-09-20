@@ -1,11 +1,11 @@
-using DelMedHjertet.Application.UserApp;
-using DelMedHjertet.Domain.Entities;
+using DelMedHjertet.Application.Users;
+using DelMedHjertet.Domain.Users;
 using DelMedHjertet.Infrastructure.Data;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 
-namespace DelMedHjertet.Infrastructure;
+namespace DelMedHjertet.Infrastructure.Users;
 
 public class IdentityUserRegistration(
     UserManager<ApplicationUser> users,

@@ -1,5 +1,5 @@
-using DelMedHjertet.Application.UserApp;
-using DelMedHjertet.Domain.Entities;
+using DelMedHjertet.Application.Users;
+using DelMedHjertet.Domain.Users;
 using Xunit;
 
 namespace DelMedHjertet.Test;

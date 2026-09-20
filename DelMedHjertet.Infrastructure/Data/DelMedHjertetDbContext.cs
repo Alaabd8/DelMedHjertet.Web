@@ -1,4 +1,5 @@
-using DelMedHjertet.Domain.Entities;
+using DelMedHjertet.Infrastructure.Users;
+using DelMedHjertet.Domain.Users;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 

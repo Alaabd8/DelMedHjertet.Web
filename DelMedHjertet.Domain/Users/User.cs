@@ -1,4 +1,6 @@
-namespace DelMedHjertet.Domain.Entities;
+using DelMedHjertet.Domain.Shared;
+
+namespace DelMedHjertet.Domain.Users;
 
 public class User : EntityBase
 {

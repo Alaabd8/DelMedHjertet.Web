@@ -1,4 +1,4 @@
-namespace DelMedHjertet.Application.UserApp;
+namespace DelMedHjertet.Application.Users;
 
 // A class rather than a record prevents an automatically generated ToString exposing passwords.
 public class UserCommand

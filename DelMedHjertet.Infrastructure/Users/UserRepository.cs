@@ -1,9 +1,9 @@
-using DelMedHjertet.Application.UserApp;
-using DelMedHjertet.Domain.Entities;
+using DelMedHjertet.Application.Users;
+using DelMedHjertet.Domain.Users;
 using DelMedHjertet.Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;
 
-namespace DelMedHjertet.Infrastructure.Database;
+namespace DelMedHjertet.Infrastructure.Users;
 
 public class UserRepository(DelMedHjertetDbContext db) : IUserRepository
 {

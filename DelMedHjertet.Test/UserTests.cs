@@ -1,4 +1,4 @@
-using DelMedHjertet.Domain.Entities;
+using DelMedHjertet.Domain.Users;
 using Xunit;
 
 namespace DelMedHjertet.Test;

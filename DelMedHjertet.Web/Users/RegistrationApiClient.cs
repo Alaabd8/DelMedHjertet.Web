@@ -1,9 +1,9 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
-using DelMedHjertet.Application.UserApp;
+using DelMedHjertet.Application.Users;
 
-namespace DelMedHjertet.Web.Services;
+namespace DelMedHjertet.Web.Users;
 
 public class RegistrationApiClient(HttpClient client)
 {

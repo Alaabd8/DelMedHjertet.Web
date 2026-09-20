@@ -1,9 +1,9 @@
-using DelMedHjertet.Application.UserApp;
+using DelMedHjertet.Application.Users;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 
-namespace DelMedHjertet.API.Controllers;
+namespace DelMedHjertet.API.Users;
 
 [ApiController]
 [Route("api/users")]

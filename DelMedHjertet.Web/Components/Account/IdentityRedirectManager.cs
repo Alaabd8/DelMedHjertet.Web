@@ -1,4 +1,5 @@
 using DelMedHjertet.Infrastructure.Data;
+using DelMedHjertet.Infrastructure.Users;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Identity;
 

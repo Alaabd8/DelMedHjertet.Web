@@ -1,6 +1,7 @@
 using DelMedHjertet.Web.Components.Account.Pages;
 using DelMedHjertet.Web.Components.Account.Pages.Manage;
 using DelMedHjertet.Infrastructure.Data;
+using DelMedHjertet.Infrastructure.Users;
 using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Components.Authorization;

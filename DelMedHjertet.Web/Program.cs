@@ -1,8 +1,9 @@
 using DelMedHjertet.Infrastructure;
-using DelMedHjertet.Web.Services;
+using DelMedHjertet.Web.Users;
 using DelMedHjertet.Web.Components;
 using DelMedHjertet.Web.Components.Account;
 using DelMedHjertet.Infrastructure.Data;
+using DelMedHjertet.Infrastructure.Users;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;

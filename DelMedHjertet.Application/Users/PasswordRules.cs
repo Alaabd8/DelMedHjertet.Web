@@ -1,4 +1,4 @@
-namespace DelMedHjertet.Application.UserApp;
+namespace DelMedHjertet.Application.Users;
 
 // Ét sted for adgangskodens regler, så handler, Identity og formular altid er enige.
 public static class PasswordRules
