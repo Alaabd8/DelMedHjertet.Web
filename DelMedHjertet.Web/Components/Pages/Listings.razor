@@ -1,0 +1,68 @@
+@page "/gives-vaek"
+@using DelMedHjertet.Application.ListingApp
+@using DelMedHjertet.Domain.Entities
+@using DelMedHjertet.Web.Services
+@inject ListingApiClient Api
+
+<PageTitle>Ting der gives væk – DelMedHjertet</PageTitle>
+
+<CategoryChips Selected="category" />
+
+<div class="page-heading">
+    <h1>Ting der gives væk@(category is null ? "" : $" – {category.Value.Label()}")</h1>
+    <AuthorizeView>
+        <Authorized>
+            <a class="share-button share-button-green" href="/opret-opslag">Opret opslag</a>
+        </Authorized>
+        <NotAuthorized>
+            <a class="share-button share-button-green" href="/Account/Login?returnUrl=%2Fopret-opslag">Log ind for at oprette opslag</a>
+        </NotAuthorized>
+    </AuthorizeView>
+</div>
+
+@if (error is not null)
+{
+    <p class="empty-state" role="alert">@error</p>
+}
+else if (items.Count == 0)
+{
+    <p class="empty-state">Der er ingen annoncer her endnu. Vær den første til at give noget videre.</p>
+}
+else
+{
+    <ul class="listing-grid">
+        @foreach (var item in items)
+        {
+            <li>
+                <article class="listing-card">
+                    <span class="welcome-badge">@item.Category.Label()</span>
+                    <h2>@item.Title</h2>
+                    <p>@item.Description</p>
+                    <div class="listing-meta">
+                        <span><strong>By:</strong> @item.City</span>
+                        <span><strong>Afhentes senest:</strong> @item.PickupDeadline.ToString("d. MMMM yyyy")</span>
+                        <span><strong>Fra:</strong> @item.OwnerName</span>
+                    </div>
+                </article>
+            </li>
+        }
+    </ul>
+}
+
+@code {
+    [SupplyParameterFromQuery(Name = "kategori")] private string? CategoryQuery { get; set; }
+
+    private ListingCategory? category;
+    private IReadOnlyList<ListingSummary> items = [];
+    private string? error;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        category = Enum.TryParse<ListingCategory>(CategoryQuery, ignoreCase: true, out var parsed)
+                   && Enum.IsDefined(parsed) && !int.TryParse(CategoryQuery, out _)
+            ? parsed : null;
+        var load = await Api.ListAsync(category);
+        items = load.Items;
+        error = load.Error;
+    }
+}

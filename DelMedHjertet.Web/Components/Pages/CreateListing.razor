@@ -1,0 +1,101 @@
+@page "/opret-opslag"
+@attribute [Authorize]
+@using System.ComponentModel.DataAnnotations
+@using System.Security.Claims
+@using DelMedHjertet.Application.ListingApp
+@using DelMedHjertet.Domain.Entities
+@using DelMedHjertet.Web.Services
+@using Microsoft.AspNetCore.Authorization
+@inject ListingApiClient Api
+@inject AuthenticationStateProvider AuthState
+@inject NavigationManager Navigation
+
+<PageTitle>Opret opslag – DelMedHjertet</PageTitle>
+
+<section class="form-card">
+    <h1>Opret opslag</h1>
+    <EditForm Model="Input" method="post" OnValidSubmit="Submit" FormName="create-listing">
+        <DataAnnotationsValidator />
+        @if (errors.Count > 0)
+        {
+            <div class="form-error" role="alert">
+                @foreach (var message in errors) { <p>@message</p> }
+            </div>
+        }
+        <div class="form-field">
+            <label for="title">Titel</label>
+            <InputText id="title" @bind-Value="Input.Title" class="form-control" maxlength="@Listing.MaxTitleLength" />
+            <ValidationMessage For="() => Input.Title" class="form-error" />
+        </div>
+        <div class="form-field">
+            <label for="category">Kategori</label>
+            <InputSelect id="category" @bind-Value="Input.Category" class="form-select">
+                @foreach (var option in Enum.GetValues<ListingCategory>())
+                {
+                    <option value="@option">@option.Label()</option>
+                }
+            </InputSelect>
+        </div>
+        <div class="form-field">
+            <label for="description">Beskrivelse</label>
+            <InputTextArea id="description" @bind-Value="Input.Description" class="form-control" rows="5" maxlength="@Listing.MaxDescriptionLength" />
+            <ValidationMessage For="() => Input.Description" class="form-error" />
+        </div>
+        <div class="form-field">
+            <label for="city">By</label>
+            <InputText id="city" @bind-Value="Input.City" class="form-control" maxlength="@Listing.MaxCityLength" />
+            <ValidationMessage For="() => Input.City" class="form-error" />
+        </div>
+        <div class="form-field">
+            <label for="deadline">Afhentningsfrist</label>
+            <InputDate id="deadline" @bind-Value="Input.PickupDeadline" class="form-control" min="@Today.ToString("yyyy-MM-dd")" />
+            <ValidationMessage For="() => Input.PickupDeadline" class="form-error" />
+        </div>
+        <button type="submit" class="share-button share-button-green">Opret opslag</button>
+    </EditForm>
+</section>
+
+@code {
+    private List<string> errors = [];
+    private static DateOnly Today => DateOnly.FromDateTime(DateTime.Now);
+
+    [SupplyParameterFromForm]
+    private InputModel Input { get; set; } = default!;
+
+    protected override void OnInitialized() => Input ??= new() { PickupDeadline = Today.AddDays(7) };
+
+    private async Task Submit()
+    {
+        var user = (await AuthState.GetAuthenticationStateAsync()).User;
+        var identityUserId = user.FindFirstValue(ClaimTypes.NameIdentifier) ?? "";
+        var result = await Api.CreateAsync(identityUserId, new CreateListingCommand
+        {
+            Title = Input.Title, Category = Input.Category, Description = Input.Description,
+            City = Input.City, PickupDeadline = Input.PickupDeadline
+        });
+
+        if (result.Succeeded)
+            Navigation.NavigateTo($"/gives-vaek?kategori={Input.Category}");
+        else
+            errors = result.Errors.ToList();
+    }
+
+    private sealed class InputModel
+    {
+        [Required(ErrorMessage = "Skriv en titel.")]
+        [StringLength(Listing.MaxTitleLength, ErrorMessage = "Titlen må højst være {1} tegn.")]
+        public string Title { get; set; } = "";
+
+        public ListingCategory Category { get; set; }
+
+        [Required(ErrorMessage = "Skriv en beskrivelse.")]
+        [StringLength(Listing.MaxDescriptionLength, ErrorMessage = "Beskrivelsen må højst være {1} tegn.")]
+        public string Description { get; set; } = "";
+
+        [Required(ErrorMessage = "Skriv en by.")]
+        [StringLength(Listing.MaxCityLength, ErrorMessage = "Byen må højst være {1} tegn.")]
+        public string City { get; set; } = "";
+
+        public DateOnly PickupDeadline { get; set; }
+    }
+}
