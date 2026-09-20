@@ -19,7 +19,7 @@ public class UserCommandHandlerTests
     [InlineData("   ", "a@example.com", "Test-password-123!", "Navn skal være mellem 1 og 100 tegn.")]
     [InlineData("Alaa", "", "Test-password-123!", "Indtast en gyldig e-mail.")]
     [InlineData("Alaa", "not-an-email", "Test-password-123!", "Indtast en gyldig e-mail.")]
-    [InlineData("Alaa", "a@example.com", "short", "Adgangskoden skal være mellem 12 og 128 tegn.")]
+    [InlineData("Alaa", "a@example.com", "short", "Adgangskoden skal være mellem 8 og 128 tegn.")]
     public async Task HandleAsync_RejectsInvalidInput(
         string name,
         string email,

@@ -33,7 +33,8 @@ duplikere det ansvar, som registreringsadapteren allerede har.
 
 - Navn trimmes og skal indeholde 1–100 tegn.
 - E-mail trimmes, valideres og må højst indeholde 256 tegn.
-- Password er 12–128 tegn og ændres aldrig med Trim.
+- Password er 8–128 tegn (`PasswordRules`) og ændres aldrig med Trim. 8 tegn er svagere end 12; til drift bør minimum hæves.
+- E-mailbekræftelse er slået fra i Development (`Identity:RequireConfirmedAccount`) og skal være slået til i drift.
 - Identity hasher password. Domain indeholder intet password eller hash.
 - Identity normaliserer e-mail. Unikt databaseindeks beskytter også samtidige forsøg.
 - API'et sender aldrig password eller hash tilbage.

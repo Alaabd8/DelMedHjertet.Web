@@ -25,7 +25,8 @@ builder.Services.AddAuthentication(options =>
     .AddIdentityCookies();
 
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection") ?? throw new InvalidOperationException("Connection string 'DefaultConnection' not found.");
-builder.Services.AddRegistrationInfrastructure(connectionString);
+builder.Services.AddRegistrationInfrastructure(connectionString,
+    builder.Configuration.GetValue("Identity:RequireConfirmedAccount", true));
 builder.Services.AddDatabaseDeveloperPageExceptionFilter();
 builder.Services.AddHttpClient<RegistrationApiClient>(client =>
 {
