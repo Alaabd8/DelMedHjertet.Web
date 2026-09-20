@@ -34,13 +34,6 @@ builder.Services.AddHttpClient<RegistrationApiClient>(client =>
         ?? throw new InvalidOperationException("Api:BaseUrl mangler."));
 });
 
-builder.Services.AddSingleton<ApiTokenIssuer>();
-builder.Services.AddHttpClient<ListingApiClient>(client =>
-{
-    client.BaseAddress = new Uri(builder.Configuration["Api:BaseUrl"]
-        ?? throw new InvalidOperationException("Api:BaseUrl mangler."));
-});
-
 builder.Services.AddSingleton<IEmailSender<ApplicationUser>, IdentityNoOpEmailSender>();
 
 var app = builder.Build();

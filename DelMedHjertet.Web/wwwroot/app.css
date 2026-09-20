@@ -137,28 +137,3 @@ body:has(.menu-drawer[open]) { overflow: hidden; }
     .city-search-row { flex-direction: column; align-items: stretch; }
     .city-search select { width: 100%; }
 }
-
-/* Kategorier, annoncer og formularer */
-.category-chips { margin: 18px 0 26px; }
-.category-chips ul { list-style: none; display: flex; flex-wrap: wrap; gap: 10px; padding: 0; margin: 0; }
-.chips-title { font-size: 14px; letter-spacing: .08em; text-transform: uppercase; color: #4c5d45; margin: 0 0 10px; }
-.chip { display: inline-flex; align-items: center; min-height: 44px; padding: 8px 22px; border: 1px solid var(--line); border-radius: 50px; background: #fff; color: var(--ink); text-decoration: none; font-size: 14px; }
-.chip:hover { background: #eaf0e1; }
-.chip-active { background: var(--green); border-color: var(--green); color: #fff; }
-.chip-active:hover { background: #206c3e; }
-.chip:focus-visible, .share-button:focus-visible, .listing-card a:focus-visible { outline: 3px solid #1b5fbf; outline-offset: 2px; }
-.page-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; margin: 8px 0 22px; }
-.page-heading h1 { font-size: clamp(26px, 3.5vw, 36px); margin: 0; }
-.listing-grid { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 18px; }
-.listing-card { background: #fff; border: 1px solid var(--line); border-radius: 22px; box-shadow: 0 5px 18px #263e2010; padding: 24px; height: 100%; }
-.listing-card h2 { font-size: 21px; margin: 12px 0 8px; }
-.listing-card p { color: var(--muted); font-size: 14px; line-height: 1.55; margin: 0 0 14px; overflow-wrap: anywhere; }
-.listing-meta { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--ink); }
-.empty-state { background: #fff; border: 1px dashed var(--line); border-radius: 22px; padding: 46px 24px; text-align: center; color: var(--muted); }
-.form-card { background: #fff; border: 1px solid var(--line); border-radius: 22px; box-shadow: 0 5px 18px #263e2010; padding: 32px; max-width: 640px; margin: 8px auto 40px; }
-.form-card h1 { font-size: 30px; margin-bottom: 22px; }
-.form-card label { display: block; font-weight: 600; font-size: 14px; margin-bottom: 6px; }
-.form-card .form-field { margin-bottom: 18px; }
-.form-card .form-control, .form-card .form-select { min-height: 46px; border-radius: 14px; }
-.form-error { color: #9b1c1c; font-size: 14px; margin-top: 4px; }
-@media (max-width: 720px) { .steps-grid { grid-template-columns: 1fr; } .form-card { padding: 22px; } .welcome-card { padding: 40px 20px; } .city-search-row { flex-wrap: wrap; } }

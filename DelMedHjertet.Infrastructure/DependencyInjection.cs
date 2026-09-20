@@ -1,6 +1,4 @@
-using DelMedHjertet.Application.ListingApp;
 using DelMedHjertet.Application.UserApp;
-using DelMedHjertet.Infrastructure.Database;
 using DelMedHjertet.Infrastructure.Data;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -32,11 +30,6 @@ public static class DependencyInjection
 
         services.AddScoped<IUserRegistration, IdentityUserRegistration>();
         services.AddScoped<UserCommandHandler>();
-        services.AddSingleton(TimeProvider.System);
-        services.AddScoped<IUserProfiles, UserProfiles>();
-        services.AddScoped<IListingRepository, ListingRepository>();
-        services.AddScoped<CreateListingHandler>();
-        services.AddScoped<ListListingsHandler>();
         return services;
     }
 }
