@@ -16,47 +16,34 @@
 @inject NavigationManager NavigationManager
 @inject IdentityRedirectManager RedirectManager
 
-<PageTitle>Register</PageTitle>
+<PageTitle>Opret konto</PageTitle>
 
-<h1>Register</h1>
+<h1>Opret konto</h1>
 
 <div class="row">
     <div class="col-lg-6">
         <StatusMessage Message="@Message" />
         <EditForm Model="Input" method="post" OnValidSubmit="RegisterUser" FormName="register">
             <DataAnnotationsValidator />
-            <h2>Create a new account.</h2>
-            <hr />
             <ValidationSummary class="text-danger" role="alert" />
             <div class="form-floating mb-3">
-                <InputText @bind-Value="Input.Name" id="Input.Name" class="form-control" autocomplete="name" />
+                <InputText @bind-Value="Input.Name" id="Input.Name" class="form-control" autocomplete="name" placeholder="Navn" />
                 <label for="Input.Name">Navn</label>
-                <ValidationMessage For="() => Input.Name" />
             </div>
             <div class="form-floating mb-3">
-                <InputText @bind-Value="Input.Email" id="Input.Email" class="form-control" autocomplete="username" aria-required="true" placeholder="name@example.com" />
-                <label for="Input.Email">Email</label>
-                <ValidationMessage For="() => Input.Email" class="text-danger" />
+                <InputText @bind-Value="Input.Email" id="Input.Email" class="form-control" autocomplete="username" aria-required="true" placeholder="navn@eksempel.dk" />
+                <label for="Input.Email">E-mail</label>
             </div>
             <div class="form-floating mb-3">
-                <InputText type="password" @bind-Value="Input.Password" id="Input.Password" class="form-control" autocomplete="new-password" aria-required="true" placeholder="password" />
-                <label for="Input.Password">Password</label>
-                <ValidationMessage For="() => Input.Password" class="text-danger" />
+                <InputText type="password" @bind-Value="Input.Password" id="Input.Password" class="form-control" autocomplete="new-password" aria-required="true" placeholder="Adgangskode" />
+                <label for="Input.Password">Adgangskode</label>
             </div>
             <div class="form-floating mb-3">
-                <InputText type="password" @bind-Value="Input.ConfirmPassword" id="Input.ConfirmPassword" class="form-control" autocomplete="new-password" aria-required="true" placeholder="password" />
-                <label for="Input.ConfirmPassword">Confirm Password</label>
-                <ValidationMessage For="() => Input.ConfirmPassword" class="text-danger" />
+                <InputText type="password" @bind-Value="Input.ConfirmPassword" id="Input.ConfirmPassword" class="form-control" autocomplete="new-password" aria-required="true" placeholder="Gentag adgangskode" />
+                <label for="Input.ConfirmPassword">Gentag adgangskode</label>
             </div>
-            <button type="submit" class="w-100 btn btn-lg btn-primary">Register</button>
+            <button type="submit" class="w-100 btn btn-lg btn-primary">Opret konto</button>
         </EditForm>
-    </div>
-    <div class="col-lg-4 col-lg-offset-2">
-        <section>
-            <h3>Use another service to register.</h3>
-            <hr />
-            <ExternalLoginPicker />
-        </section>
     </div>
 </div>
 
@@ -69,7 +56,7 @@
     [SupplyParameterFromQuery]
     private string? ReturnUrl { get; set; }
 
-    private string? Message => identityErrors is null ? null : $"Error: {string.Join(", ", identityErrors.Select(error => error.Description))}";
+    private string? Message => identityErrors is null ? null : string.Join(" ", identityErrors.Select(error => error.Description));
 
     protected override void OnInitialized()
     {
@@ -123,26 +110,23 @@
 
     private sealed class InputModel
     {
-        [Required]
-        [StringLength(100)]
+        [Required(ErrorMessage = "Skriv dit navn.")]
+        [StringLength(100, ErrorMessage = "Navnet må højst være 100 tegn.")]
         public string Name { get; set; } = "";
 
-        [Required]
-        [EmailAddress]
-        [StringLength(256)]
-        [Display(Name = "Email")]
+        [Required(ErrorMessage = "Skriv din e-mail.")]
+        [EmailAddress(ErrorMessage = "E-mailen er ikke gyldig.")]
+        [StringLength(256, ErrorMessage = "E-mailen må højst være 256 tegn.")]
         public string Email { get; set; } = "";
 
-        [Required]
+        [Required(ErrorMessage = "Skriv en adgangskode.")]
         [StringLength(DelMedHjertet.Application.Users.PasswordRules.MaxLength, MinimumLength = DelMedHjertet.Application.Users.PasswordRules.MinLength, ErrorMessage = "Adgangskoden skal være mellem {2} og {1} tegn.")]
         [RegularExpression(@"^(?=.*[a-zæøå])(?=.*[A-ZÆØÅ])(?=.*[0-9]).+$", ErrorMessage = "Adgangskoden skal indeholde mindst ét stort bogstav, ét lille bogstav og ét tal.")]
         [DataType(DataType.Password)]
-        [Display(Name = "Password")]
         public string Password { get; set; } = "";
 
         [DataType(DataType.Password)]
-        [Display(Name = "Confirm password")]
-        [Compare("Password", ErrorMessage = "The password and confirmation password do not match.")]
+        [Compare("Password", ErrorMessage = "De to adgangskoder er ikke ens.")]
         public string ConfirmPassword { get; set; } = "";
     }
 }
