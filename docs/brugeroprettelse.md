@@ -81,6 +81,25 @@ De eksisterende eksterne login-skabeloner er ikke ændret til at oprette en
 Domain.User. Denne feature dækker oprettelse med navn, e-mail og password.
 En senere ekstern login-feature skal også oprette profilen.
 
+## Bevidst kompromis: Web kender Infrastructure
+
+Selve registreringen følger Onion-arkitekturen: Web sender navn, e-mail og password
+til API'et, som kalder Application, som bruger Infrastructure.
+
+Web-projektet refererer dog stadig til Infrastructure. Identity-siderne fra
+skabelonen (`Components/Account`) og cookie-login bruger `UserManager` og
+`SignInManager` direkte, og `Register.razor` bruger dem til at logge brugeren ind
+efter oprettelsen.
+
+Det er et bevidst valg. Hvis Web kun skulle kende Application og API, skulle login
+også gå gennem API'et med et token (JWT). Det er for stort for denne feature.
+
+Validering på siden er kun til komfort for brugeren. API'et og Application
+validerer altid igen, fordi API'et også kan kaldes direkte.
+
+Mulige forbedringer senere: fjern ubrugte skabelonsider, når login bygges, eller
+skift til token-login via API'et.
+
 ## Kontrol
 
 Tests dækker domæneregler, validering før lagring, bevarelse af password,
