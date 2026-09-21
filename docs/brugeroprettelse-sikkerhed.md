@@ -59,3 +59,9 @@ eller i `ToString`.
 
 ## Menneskelig vurdering
 Udfyldes af Alaa: hvilke fund du vælger at rette, udskyde eller afvise, og hvorfor.
+
+## Tilføjet senere: F10 (fundet under gennemgangen af Login)
+
+| # | Alvor | Fund | Status | Beslutning |
+|---|---|---|---|---|
+| F10 | Høj | Open redirect på registreringssiden: `/Account/Register?ReturnUrl=//evil.com` omdirigerer til `https://evil.com/`, og `?ReturnUrl=https://evil.com` giver en 500-fejl. Gennemgangen ovenfor fandt det ikke, fordi den stolede på skabelonens kommentar om, at omdirigeringer er beskyttet. Se G1 i `login-sikkerhed.md`. | Bekræftet (afprøvet) | **Rettet** (se G1) |

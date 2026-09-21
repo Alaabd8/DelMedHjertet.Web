@@ -12,5 +12,6 @@
     <PackageReference Include="xunit.runner.visualstudio" Version="3.1.4" PrivateAssets="all" />
     <ProjectReference Include="..\DelMedHjertet.Application\DelMedHjertet.Application.csproj" />
     <ProjectReference Include="..\DelMedHjertet.Domain\DelMedHjertet.Domain.csproj" />
+    <ProjectReference Include="..\DelMedHjertet.Infrastructure\DelMedHjertet.Infrastructure.csproj" />
   </ItemGroup>
 </Project>
