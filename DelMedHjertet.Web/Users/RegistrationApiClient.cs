@@ -5,20 +5,22 @@ using DelMedHjertet.Application.Users;
 
 namespace DelMedHjertet.Web.Users;
 
-public class RegistrationApiClient(HttpClient client)
+public class RegistrationApiClient(HttpClient client, ILogger<RegistrationApiClient> logger)
 {
+    private const string GenericError = "Registreringen mislykkedes. Prøv igen senere.";
+
     public async Task<RegistrationResult> RegisterAsync(UserCommand command)
     {
         try
         {
             using var response = await client.PostAsJsonAsync("api/users", command);
-            var body = await response.Content.ReadAsStringAsync();
 
             if (response.StatusCode == HttpStatusCode.TooManyRequests)
                 return RegistrationResult.Failure("For mange forsøg. Vent et minut og prøv igen.");
 
             if (response.StatusCode is HttpStatusCode.Created or HttpStatusCode.BadRequest)
             {
+                var body = await response.Content.ReadAsStringAsync();
                 var result = JsonSerializer.Deserialize<RegistrationResult>(body,
                     new JsonSerializerOptions(JsonSerializerDefaults.Web));
 
@@ -26,15 +28,13 @@ public class RegistrationApiClient(HttpClient client)
                     return result;
             }
 
-            if (!string.IsNullOrWhiteSpace(body))
-                return RegistrationResult.Failure($"API-svar ({(int)response.StatusCode}): {body}");
-
-            return RegistrationResult.Failure(
-                $"API-svar ({(int)response.StatusCode}): {response.ReasonPhrase ?? "Ukendt fejl"}");
+            logger.LogWarning("Registration API returned unexpected status {StatusCode}.", (int)response.StatusCode);
+            return RegistrationResult.Failure(GenericError);
         }
         catch (Exception exception) when (exception is HttpRequestException or TaskCanceledException or JsonException)
         {
-            return RegistrationResult.Failure($"Kunne ikke kontakte registrerings-API'et: {exception.Message}");
+            logger.LogError(exception, "Registration API call failed.");
+            return RegistrationResult.Failure(GenericError);
         }
     }
 }

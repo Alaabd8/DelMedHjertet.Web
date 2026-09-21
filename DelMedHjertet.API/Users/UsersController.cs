@@ -25,7 +25,7 @@ public class UsersController(UserCommandHandler handler, ILogger<UsersController
         }
         catch (Exception exception)
         {
-            logger.LogError(exception, "Registration failed unexpectedly for {Email}.", command.Email);
+            logger.LogError(exception, "Registration failed unexpectedly.");
             return Problem(
                 statusCode: StatusCodes.Status500InternalServerError,
                 title: "Registrering mislykkedes");
