@@ -22,7 +22,10 @@
 
 <div class="row">
     <div class="col-lg-6">
-        <StatusMessage Message="@Message" />
+        @if (Message is not null)
+        {
+            <div class="alert alert-danger" role="alert">@Message</div>
+        }
         <EditForm Model="Input" method="post" OnValidSubmit="RegisterUser" FormName="register">
             <DataAnnotationsValidator />
             <ValidationSummary class="text-danger" role="alert" />
@@ -35,11 +38,13 @@
                 <label for="Input.Email">E-mail</label>
             </div>
             <div class="form-floating mb-3">
-                <InputText type="password" @bind-Value="Input.Password" id="Input.Password" class="form-control" autocomplete="new-password" aria-required="true" placeholder="Adgangskode" />
+                <InputText type="password" @bind-Value="Input.Password" id="Input.Password" class="form-control has-toggle" autocomplete="new-password" aria-required="true" placeholder="Adgangskode" />
+                <button type="button" class="password-toggle" data-password-toggle aria-pressed="false" aria-label="Vis adgangskode">Vis</button>
                 <label for="Input.Password">Adgangskode</label>
             </div>
             <div class="form-floating mb-3">
-                <InputText type="password" @bind-Value="Input.ConfirmPassword" id="Input.ConfirmPassword" class="form-control" autocomplete="new-password" aria-required="true" placeholder="Gentag adgangskode" />
+                <InputText type="password" @bind-Value="Input.ConfirmPassword" id="Input.ConfirmPassword" class="form-control has-toggle" autocomplete="new-password" aria-required="true" placeholder="Gentag adgangskode" />
+                <button type="button" class="password-toggle" data-password-toggle aria-pressed="false" aria-label="Vis adgangskode">Vis</button>
                 <label for="Input.ConfirmPassword">Gentag adgangskode</label>
             </div>
             <button type="submit" class="w-100 btn btn-lg btn-primary">Opret konto</button>

@@ -24,7 +24,7 @@ public class IdentityUserRegistration(
                 return RegistrationResult.Failure(result.Errors.Select(error =>
                     error.Code is "DuplicateUserName" or "DuplicateEmail"
                         ? "Brugeren kunne ikke oprettes med de angivne oplysninger."
-                        : error.Description).ToArray());
+                        : error.Description).Distinct().ToArray());
 
             await userRepository.AddAsync(profile, cancellationToken);
             await transaction.CommitAsync(cancellationToken);

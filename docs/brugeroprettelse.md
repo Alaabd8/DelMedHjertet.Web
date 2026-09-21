@@ -102,10 +102,13 @@ skift til token-login via API'et.
 
 ## Kontrol
 
-Tests dækker domæneregler, validering før lagring, bevarelse af password,
-Identity-hashing, dubletafvisning og rollback ved fejl i profilskrivningen.
-Databasetestene bruger relationel SQLite; SQL Server-migration og samtidige
-SQL Server-kald skal også kontrolleres lokalt.
+Testene dækker forretningsreglerne i Domain og Application med fakes:
+navn, e-mail og adgangskode (`PasswordRules`), validering før noget gemmes,
+trimning af navn og e-mail, og at adgangskoden bevares uændret.
 
-Build og tests kunne ikke køres i forfattermiljøet, fordi dotnet ikke er installeret.
-GitHub Actions er tilføjet til at bygge hele solution og køre testene.
+Der er ingen automatiske tests af databasen, Identity-hashing, dubletafvisning
+eller rollback ved fejl i profilskrivningen. De er kontrolleret manuelt mod den
+lokale SQL Server: oprettelse, dublet-e-mail og at konto og profil oprettes
+sammen. Samtidige kald og migrationer skal også kontrolleres lokalt.
+
+GitHub Actions bygger hele solution og kører testene ved hver pull request.

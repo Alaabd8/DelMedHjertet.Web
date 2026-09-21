@@ -137,3 +137,9 @@ body:has(.menu-drawer[open]) { overflow: hidden; }
     .city-search-row { flex-direction: column; align-items: stretch; }
     .city-search select { width: 100%; }
 }
+
+/* Vis/skjul adgangskode */
+.password-toggle { position: absolute; top: 50%; right: 14px; transform: translateY(-50%); z-index: 5; border: none; background: transparent; color: #246c41; font-weight: 600; cursor: pointer; padding: 6px 8px; }
+.password-toggle:hover { text-decoration: underline; }
+.form-floating > .form-control.has-toggle { padding-right: 72px; }
+.form-floating > .form-control.has-toggle::placeholder { color: transparent; }
