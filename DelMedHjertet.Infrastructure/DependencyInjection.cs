@@ -32,6 +32,14 @@ public static class DependencyInjection
           .AddSignInManager()
           .AddDefaultTokenProviders();
 
+        // G5: hvor tit et cookie-baseret sikkerhedsstempel tjekkes mod databasen (SecurityStampValidator).
+        // Sat eksplicit som en bevidst værdi frem for Identitys uskrevne standard — matcher
+        // IdentityRevalidatingAuthenticationStateProvider.RevalidationInterval i Web-laget.
+        services.Configure<SecurityStampValidatorOptions>(options =>
+        {
+            options.ValidationInterval = TimeSpan.FromMinutes(30);
+        });
+
         services.AddScoped<IUserRepository, UserRepository>();
         services.AddScoped<IUserRegistration, IdentityUserRegistration>();
         services.AddScoped<UserCommandHandler>();

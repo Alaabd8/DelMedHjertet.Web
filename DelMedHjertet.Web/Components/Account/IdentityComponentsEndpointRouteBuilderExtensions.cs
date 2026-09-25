@@ -24,8 +24,19 @@ namespace Microsoft.AspNetCore.Routing
 
             accountGroup.MapPost("/Logout", async (
                 ClaimsPrincipal user,
+                [FromServices] UserManager<ApplicationUser> userManager,
                 [FromServices] SignInManager<ApplicationUser> signInManager) =>
             {
+                // G5: opdatér sikkerhedsstemplet, så en kopieret/stjålet cookie ikke forbliver gyldig
+                // resten af dens 8-timers levetid. Sker FØR SignOutAsync: fejler opdateringen, skal
+                // log ud også fejle (brugeren kan prøve igen), frem for at cookien ryddes lokalt, mens
+                // stemplet i databasen er uændret.
+                var appUser = await userManager.GetUserAsync(user);
+                if (appUser is not null)
+                {
+                    await userManager.UpdateSecurityStampAsync(appUser);
+                }
+
                 await signInManager.SignOutAsync();
                 return TypedResults.LocalRedirect("~/");
             });

@@ -56,7 +56,7 @@ her, og det er ikke undersøgt (samme som F3 i `brugeroprettelse-sikkerhed.md`).
 (bryder L3 og L4). Der er en engelsk fejltekst, "Remember me", passkeys og eksterne logins.
 
 ## Test og kontrol
-- **Automatisk (46 tests i alt):** lockout-indstillingerne (L3, LockoutSettingsTests) og reglen for eturnUrl (L7, ReturnUrlRulesTests).
+- **Automatisk (47 tests i alt):** lockout-indstillingerne (L3, LockoutSettingsTests) og reglen for returnUrl (L7, ReturnUrlRulesTests) og sikkerhedsstemplets tjek-interval (G5, SecurityStampValidatorSettingsTests).
 - **Manuelt (skema udfyldes under afprøvning):** L1, L2, L4, L5, L7, L8, L9, L10.
 - Login er kun Web og Identity, så der er ingen egen forretningslogik at teste med fakes. Det er en bevidst
   afgrænsning, i tråd med aftalen om kun at teste forretningslogik.
@@ -73,13 +73,13 @@ her, og det er ikke undersøgt (samme som F3 i `brugeroprettelse-sikkerhed.md`).
 | L6 Cookie | Delvist: HttpOnly, Secure og SameSite er sat. 8 timers udløb er sat i koden, men ikke målt |
 | L7 returnUrl | OK: https://evil.com ender på forsiden, /gives-vaek accepteres |
 | L8 Anti-CSRF | OK: log ud uden token giver 400, med token 302 |
-| L9 Log ud | OK i samme browser: Min side kræver nyt login. Se begrænsning nedenfor |
+| L9 Log ud | OK: Min side kræver nyt login i samme browser. Sikkerhedsstemplet opdateres nu også ved log ud (G5): en kopieret cookie i en anden browser blev afvist senest 30 minutter efter log ud. Se begrænsning nedenfor |
 | L10 Logs | Ikke afprøvet endnu (koden logger kun neutrale beskeder) |
 | L11 Dansk side | Skal ses af Alaa i browseren |
 
 **Kendte begrænsninger**
 - **Kontolås afslører, at kontoen findes** (beskeden er anderledes end ved forkert adgangskode). Vi accepterer det, fordi en rigtig bruger ellers ikke ved, hvorfor login fejler.
-- **Log ud (L9)** sletter kun cookien i browseren. En stjålet cookie kan bruges, indtil den udløber, fordi der ikke er en server-session. Løsning senere: opdatér sikkerhedsstemplet ved log ud.
+- **Log ud (L9)** opdaterer nu sikkerhedsstemplet (G5, rettet). En kopieret cookie holder derfor ikke længere resten af de 8 timer efter log ud, men op til `ValidationInterval` (30 minutter), fordi stemplet kun tjekkes med det interval og ikke på hver eneste request. Fuld, øjeblikkelig ugyldiggørelse kræver en server-session — bevidst fravalgt (samme beslutning som i `login-sikkerhed.md`, G5).
 - **Rate limiting** bruger klientens IP-adresse. Bag en proxy skal ForwardedHeaders sættes op, ellers deler alle samme grænse.
 - **429-svaret** er en ren tekstside og ikke den pæne login-side.
 
