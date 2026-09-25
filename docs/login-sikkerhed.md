@@ -15,7 +15,7 @@ afprøvet mod den kørende app) eller **Sandsynligt** (ikke afprøvet).
 | G2 | Lav-middel | Login-feltet for adgangskode har ingen længdegrænse. En meget lang adgangskode giver dyr hashing (A04). Rate limit (10 i minuttet) og Kestrels grænse for request-størrelse dæmper det. Registrering har en grænse på 128 tegn. | Sandsynligt | **Rettet**: grænse på 128 tegn. Afprøvet med 5000 tegn: samme fejlbesked, ingen hashing |
 | G3 | Lav | Log ud sender `returnUrl` fra formularen direkte til `LocalRedirect`. En ugyldig værdi giver en 500-fejl. Ikke udnytteligt, fordi formularen kræver antiforgery-token, men unødvendigt (A05). | Bekræftet (koden) | **Rettet**: log ud sender altid til forsiden. Afprøvet med `returnUrl=https://evil.com` |
 | G4 | Middel | Lockout kan misbruges til at låse andres konti ved at gætte forkert 5 gange (DoS). Tidsbegrænset lås (15 min) og rate limit dæmper det. | Bekræftet, kendt risiko | Accepteret |
-| G5 | Lav-middel | Log ud sletter kun cookien i browseren. En stjålet cookie virker, til den udløber (8 timer), fordi der ikke er en server-session (L9). | Bekræftet, kendt | Senere |
+| G5 | Lav-middel | Log ud sletter kun cookien i browseren. En stjålet cookie virker, til den udløber (8 timer), fordi der ikke er en server-session (L9). | Bekræftet, kendt | **Rettet**: log ud opdaterer nu brugerens sikkerhedsstempel (`UpdateSecurityStampAsync`). En stjålet cookie er ugyldig senest ved næste stempel-tjek (`SecurityStampValidator`, hvert 30. minut) i stedet for at være gyldig resten af de 8 timer |
 | G6 | Lav | Login afslører timing-forskel mellem ukendt e-mail (hurtigt svar) og kendt e-mail (hashing). Samme som F3 ved oprettelse. | Sandsynligt, ikke målt | Senere |
 | G7 | Lav | Rate limiting bruger IP-adressen. Bag en proxy deler alle samme grænse, og 429-svaret er ren tekst. | Bekræftet, kendt | Til produktion |
 | G8 | Info | Godt: samme fejlbesked (L2), lockout (L3), sikker cookie (L6), anti-CSRF (L8), log ud kræver token og ugyldiggør browserens session (L9), ingen e-mail eller adgangskode i login-logs (L10), `returnUrl` på login-siden er sikker (L7, 13 tests). | Bekræftet | Ingen handling |
@@ -35,7 +35,8 @@ afprøvet mod den kørende app) eller **Sandsynligt** (ikke afprøvet).
 | G1 | Brug `ReturnUrlRules.LocalOrHome` i `Register.razor` (omdirigering og bekræftelseslink), og tilføj en test | Lille |
 | G2 | Tilføj `[StringLength(128)]` på login-adgangskoden | Lille |
 | G3 | Log ud sender altid til forsiden og ignorerer `returnUrl` | Lille |
-| G5, G6, G7 | Dokumentér som kendte begrænsninger, eller løs dem senere | Senere |
+| G5 | Opdatér sikkerhedsstemplet ved log ud (`UpdateSecurityStampAsync`) | Lille |
+| G6, G7 | Dokumentér som kendte begrænsninger, eller løs dem senere | Senere |
 
 ## Menneskelig vurdering
 
@@ -47,7 +48,7 @@ afprøvet mod den kørende app) eller **Sandsynligt** (ikke afprøvet).
 | G2 ingen længdegrænse | Rettet | Billig rettelse, samme grænse (128 tegn) som ved oprettelse |
 | G3 log ud | Rettet | Unødvendig fejl og nem at fjerne |
 | G4 lockout kan misbruges | Accepteret | Låsen er tidsbegrænset (15 min), og rate limit dæmper misbrug. Beskyttelse mod gætning vægter mere end risikoen for at blive låst |
-| G5 stjålet cookie efter log ud | Senere | Kræver server-session eller sikkerhedsstempel. Tages op ved Min Side eller drift |
+| G5 stjålet cookie efter log ud | Rettet | Sikkerhedsstemplet opdateres ved log ud. En stjålet cookie holder senest 30 minutter (`ValidationInterval`) i stedet for op til 8 timer. Fuld, øjeblikkelig ugyldiggørelse kræver en server-session — bevidst fravalgt, samme beslutning som før |
 | G6 timing | Senere | Ikke målt, og svær at fjerne helt i Identity |
 | G7 IP bag proxy og 429-tekst | Til produktion | Kun relevant, når appen ligger bag en proxy |
 
