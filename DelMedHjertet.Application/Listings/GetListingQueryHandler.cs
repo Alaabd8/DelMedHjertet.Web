@@ -1,0 +1,25 @@
+using DelMedHjertet.Application.Users;
+using DelMedHjertet.Domain.Listings;
+
+namespace DelMedHjertet.Application.Listings;
+
+public class GetListingQueryHandler(IListingRepository listings, IUserRepository users)
+{
+    // Returnerer null, hvis annoncen ikke må vises. Kalderen skelner ikke mellem årsagerne (S3, S4, S5).
+    public async Task<ListingDetails?> HandleAsync(int id, CancellationToken cancellationToken = default)
+    {
+        if (id <= 0)
+            return null;
+
+        var listing = await listings.GetByIdAsync(id, cancellationToken);
+        if (listing is null || listing.Status != ListingStatus.Active)
+            return null;
+
+        var owner = await users.GetByIdAsync(listing.OwnerId, cancellationToken);
+        if (owner is null)
+            return null;
+
+        return new ListingDetails(listing.Id, listing.Title, listing.Description, listing.Category,
+            listing.City, listing.CreatedAtUtc, owner.Name);
+    }
+}

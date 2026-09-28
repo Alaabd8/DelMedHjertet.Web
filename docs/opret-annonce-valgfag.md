@@ -14,8 +14,8 @@ fundene i [opret-annonce-sikkerhed.md](opret-annonce-sikkerhed.md).
   6 tests af token-indstillingerne (`ApiTokenSettingsTests`), alle med fakes, ingen database eller UI i testene.
 - **Lag for lag:** Domain → Application → Infrastructure → API → Web, med et bygge-trin markeret "Færdig" i
   specifikationen for hvert lag.
-- **Ærligt:** Denne sikkerhedsgennemgang blev lavet uden at kunne køre appen (se forbeholdet i
-  `opret-annonce-sikkerhed.md`). A9, A10 og A14 mangler stadig en afprøvning mod den kørende app.
+- **Afprøvning:** Sikkerhedsgennemgangen blev først lavet ved kodelæsning (terminalen var nede). Bagefter blev alle
+  punkter afprøvet mod den kørende app: A1 og A14 af Alaa, A9, A10, V4 og V6 af AI.
 
 ## Fag 3: Application Security
 | Kontrol | Krav | OWASP Top 10 (2021) |
@@ -52,7 +52,7 @@ feature.
   `opret-annonce-sikkerhed.md`.
 
 ## Åbne punkter
-1. Afprøv A1, A9, A10, A14 mod den kørende app (tabellen "Anbefalet efterprøvning" i sikkerhedsdokumentet).
+1. ~~Afprøv A1, A9, A10, A14 mod den kørende app.~~ Gjort.
 2. Udfyld "Menneskelig vurdering" i `opret-annonce-sikkerhed.md`.
-3. Byg og kør hele testsuiten igen for at bekræfte, at alt stadig er grønt (blev ikke kørt i denne gennemgang).
-4. Næste feature: at *vise* annoncer ("Gives væk"). Husk V5 (aldrig `MarkupString` på brugerens tekst) fra starten.
+3. ~~Byg og kør hele testsuiten.~~ Gjort af Alaa: 89/89.
+4. V5 er taget med som krav S6 i `vis-annonce.md` og afprøvet der.

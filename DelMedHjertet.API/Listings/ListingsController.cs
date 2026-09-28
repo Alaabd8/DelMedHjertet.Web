@@ -8,10 +8,31 @@ namespace DelMedHjertet.API.Listings;
 
 [ApiController]
 [Route("api/listings")]
-[Authorize] // uden gyldigt token svarer API'et 401, før controlleren kører (A15)
-public class ListingsController(CreateListingCommandHandler handler, ILogger<ListingsController> logger)
-    : ControllerBase
+[Authorize] // uden gyldigt token svarer API'et 401, før controlleren kører (A15). Get er undtaget med [AllowAnonymous]
+public class ListingsController(
+    CreateListingCommandHandler handler,
+    GetListingQueryHandler getListing,
+    ILogger<ListingsController> logger) : ControllerBase
 {
+    // Alle må se en aktiv annonce (beslutning 2). Ukendt, skjult og ugyldigt id giver samme 404 (S3-S5).
+    [HttpGet("{id:int}")]
+    [AllowAnonymous]
+    public async Task<ActionResult<ListingDetails>> Get(int id, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var details = await getListing.HandleAsync(id, cancellationToken);
+            return details is null ? NotFound() : Ok(details);
+        }
+        catch (Exception exception)
+        {
+            logger.LogError(exception, "Loading listing {ListingId} failed unexpectedly.", id);
+            return Problem(
+                statusCode: StatusCodes.Status500InternalServerError,
+                title: "Annoncen kunne ikke hentes");
+        }
+    }
+
     [HttpPost]
     [EnableRateLimiting("create-listing")]
     [RequestSizeLimit(32768)]

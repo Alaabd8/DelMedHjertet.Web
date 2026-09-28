@@ -55,6 +55,7 @@ public static class DependencyInjection
         services.TryAddSingleton(TimeProvider.System);
         services.AddScoped<IListingRepository, ListingRepository>();
         services.AddScoped<CreateListingCommandHandler>();
+        services.AddScoped<GetListingQueryHandler>();
         return services;
     }
 }
