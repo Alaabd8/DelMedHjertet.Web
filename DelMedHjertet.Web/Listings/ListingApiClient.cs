@@ -1,0 +1,54 @@
+using System.Net;
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
+using System.Text.Json;
+using DelMedHjertet.Application.Listings;
+using DelMedHjertet.Web.ApiTokens;
+
+namespace DelMedHjertet.Web.Listings;
+
+public class ListingApiClient(HttpClient client, ApiTokenIssuer tokens, ILogger<ListingApiClient> logger)
+{
+    private const string GenericError = "Annoncen kunne ikke oprettes. Prøv igen senere.";
+
+    public async Task<CreateListingResult> CreateAsync(string identityUserId, CreateListingCommand command,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Post, "api/listings")
+            {
+                Content = JsonContent.Create(command)
+            };
+            // Nyt token pr. kald, så det aldrig gemmes eller genbruges.
+            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", tokens.CreateToken(identityUserId));
+
+            using var response = await client.SendAsync(request, cancellationToken);
+
+            if (response.StatusCode == HttpStatusCode.TooManyRequests)
+                return CreateListingResult.Failure("Du har oprettet mange annoncer på kort tid. Prøv igen om en time.");
+
+            if (response.StatusCode == HttpStatusCode.Unauthorized)
+            {
+                logger.LogWarning("Listing API rejected the access token.");
+                return CreateListingResult.Failure("Du skal logge ind igen.");
+            }
+
+            if (response.StatusCode is HttpStatusCode.Created or HttpStatusCode.BadRequest)
+            {
+                var result = await response.Content.ReadFromJsonAsync<CreateListingResult>(
+                    new JsonSerializerOptions(JsonSerializerDefaults.Web), cancellationToken);
+                if (result is not null)
+                    return result;
+            }
+
+            logger.LogWarning("Listing API returned unexpected status {StatusCode}.", (int)response.StatusCode);
+            return CreateListingResult.Failure(GenericError);
+        }
+        catch (Exception exception) when (exception is HttpRequestException or TaskCanceledException or JsonException)
+        {
+            logger.LogError(exception, "Listing API call failed.");
+            return CreateListingResult.Failure(GenericError);
+        }
+    }
+}

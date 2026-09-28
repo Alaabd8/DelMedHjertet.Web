@@ -1,0 +1,30 @@
+using DelMedHjertet.Infrastructure.ApiTokens;
+using Microsoft.IdentityModel.JsonWebTokens;
+using Microsoft.IdentityModel.Tokens;
+
+namespace DelMedHjertet.Web.ApiTokens;
+
+// Laver det korte adgangstoken, som Web-serveren sender til API'et. Tokenet forlader aldrig serveren (A16).
+public class ApiTokenIssuer(byte[] signingKey, TimeProvider time)
+{
+    private readonly JsonWebTokenHandler handler = new();
+    private readonly SigningCredentials credentials =
+        new(new SymmetricSecurityKey(signingKey), SecurityAlgorithms.HmacSha256);
+
+    public string CreateToken(string identityUserId)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(identityUserId);
+        var now = time.GetUtcNow().UtcDateTime;
+
+        return handler.CreateToken(new SecurityTokenDescriptor
+        {
+            Issuer = ApiTokenSettings.Issuer,
+            Audience = ApiTokenSettings.Audience,
+            Claims = new Dictionary<string, object> { [JwtRegisteredClaimNames.Sub] = identityUserId },
+            IssuedAt = now,
+            NotBefore = now,
+            Expires = now + ApiTokenSettings.Lifetime,
+            SigningCredentials = credentials
+        });
+    }
+}

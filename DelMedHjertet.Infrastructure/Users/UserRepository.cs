@@ -10,6 +10,10 @@ public class UserRepository(DelMedHjertetDbContext db) : IUserRepository
     public Task<User?> GetByIdAsync(int id, CancellationToken cancellationToken = default) =>
         db.UserProfiles.FirstOrDefaultAsync(user => user.Id == id, cancellationToken);
 
+    public Task<User?> GetByIdentityUserIdAsync(string identityUserId,
+        CancellationToken cancellationToken = default) =>
+        db.UserProfiles.FirstOrDefaultAsync(user => user.IdentityUserId == identityUserId, cancellationToken);
+
     public async Task AddAsync(User user, CancellationToken cancellationToken = default)
     {
         db.UserProfiles.Add(user);

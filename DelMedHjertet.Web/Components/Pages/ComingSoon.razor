@@ -1,6 +1,5 @@
 @page "/gives-vaek"
 @page "/soeges"
-@page "/opret-opslag"
 @inject NavigationManager Navigation
 
 <PageTitle>@Title – DelMedHjertet</PageTitle>
@@ -15,7 +14,6 @@
     private string Title => Navigation.ToBaseRelativePath(Navigation.Uri).Split('?')[0].TrimEnd('/') switch
     {
         "gives-vaek" => "Ting der gives væk",
-        "soeges" => "Det andre søger",
-        _ => "Opret opslag"
+        _ => "Det andre søger"
     };
 }

@@ -1,10 +1,13 @@
+using DelMedHjertet.Application.Listings;
 using DelMedHjertet.Application.Users;
+using DelMedHjertet.Infrastructure.Listings;
 using DelMedHjertet.Infrastructure.Users;
 using DelMedHjertet.Infrastructure.Data;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace DelMedHjertet.Infrastructure;
 
@@ -43,6 +46,15 @@ public static class DependencyInjection
         services.AddScoped<IUserRepository, UserRepository>();
         services.AddScoped<IUserRegistration, IdentityUserRegistration>();
         services.AddScoped<UserCommandHandler>();
+        return services;
+    }
+
+    // Kun det, Opret annonce bruger. Kræver, at AddRegistrationInfrastructure har registreret databasen.
+    public static IServiceCollection AddListingInfrastructure(this IServiceCollection services)
+    {
+        services.TryAddSingleton(TimeProvider.System);
+        services.AddScoped<IListingRepository, ListingRepository>();
+        services.AddScoped<CreateListingCommandHandler>();
         return services;
     }
 }
