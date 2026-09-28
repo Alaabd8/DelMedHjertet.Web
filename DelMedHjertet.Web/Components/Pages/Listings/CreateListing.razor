@@ -1,0 +1,136 @@
+@page "/annoncer/opret"
+@attribute [Authorize]
+
+@using System.ComponentModel.DataAnnotations
+@using System.Security.Claims
+@using DelMedHjertet.Application.Listings
+@using DelMedHjertet.Domain.Listings
+@using DelMedHjertet.Web.Listings
+@using Microsoft.AspNetCore.Authorization
+
+@inject ListingApiClient ListingClient
+
+<PageTitle>Opret annonce</PageTitle>
+
+<h1>Opret annonce</h1>
+
+<div class="row">
+    <div class="col-lg-6">
+        @if (createdTitle is not null)
+        {
+            @* Razor viser teksten som tekst, aldrig som HTML (A11). *@
+            <div class="alert alert-success" role="status">
+                Din annonce <strong>@createdTitle</strong> er oprettet.
+            </div>
+            <a class="share-button share-button-green" href="/annoncer/opret">Opret en annonce mere</a>
+        }
+        else
+        {
+            @if (errors.Length > 0)
+            {
+                <div class="alert alert-danger" role="alert">
+                    @foreach (var error in errors)
+                    {
+                        <div>@error</div>
+                    }
+                </div>
+            }
+            <EditForm Model="Input" method="post" OnValidSubmit="Create" FormName="create-listing">
+                <DataAnnotationsValidator />
+                <div class="form-floating mb-3">
+                    <InputText @bind-Value="Input.Title" id="Input.Title" class="form-control"
+                               maxlength="@Listing.MaxTitleLength" aria-required="true" placeholder="Titel" />
+                    <label for="Input.Title">Titel</label>
+                    <ValidationMessage For="() => Input.Title" class="text-danger" />
+                </div>
+                <div class="form-floating mb-3">
+                    <InputTextArea @bind-Value="Input.Description" id="Input.Description" class="form-control"
+                                   style="height: 140px" maxlength="@Listing.MaxDescriptionLength"
+                                   placeholder="Beskrivelse" aria-describedby="description-help" />
+                    <label for="Input.Description">Beskrivelse (frivillig)</label>
+                    <small id="description-help" class="text-muted">Fortæl gerne om stand og afhentning.</small>
+                    <ValidationMessage For="() => Input.Description" class="text-danger" />
+                </div>
+                <div class="form-floating mb-3">
+                    <InputSelect @bind-Value="Input.Category" id="Input.Category" class="form-select" aria-required="true">
+                        <option value="">Vælg kategori</option>
+                        @foreach (var category in Enum.GetValues<ListingCategory>())
+                        {
+                            <option value="@category">@ListingCategoryText.Danish(category)</option>
+                        }
+                    </InputSelect>
+                    <label for="Input.Category">Kategori</label>
+                    <ValidationMessage For="() => Input.Category" class="text-danger" />
+                </div>
+                <div class="form-floating mb-3">
+                    <InputText @bind-Value="Input.City" id="Input.City" class="form-control"
+                               maxlength="@Listing.MaxCityLength" autocomplete="address-level2"
+                               aria-required="true" placeholder="By" />
+                    <label for="Input.City">By</label>
+                    <ValidationMessage For="() => Input.City" class="text-danger" />
+                </div>
+                <button type="submit" class="w-100 btn btn-lg btn-primary">Opret annonce</button>
+            </EditForm>
+        }
+    </div>
+</div>
+
+@code {
+    private string[] errors = [];
+    private string? createdTitle;
+
+    [CascadingParameter]
+    private HttpContext HttpContext { get; set; } = default!;
+
+    [SupplyParameterFromForm]
+    private InputModel Input { get; set; } = default!;
+
+    protected override void OnInitialized()
+    {
+        Input ??= new();
+    }
+
+    private async Task Create()
+    {
+        // Ejeren kommer fra login-cookien, ikke fra formularen (A2).
+        var identityUserId = HttpContext.User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (string.IsNullOrWhiteSpace(identityUserId))
+        {
+            errors = ["Du skal logge ind igen."];
+            return;
+        }
+
+        var result = await ListingClient.CreateAsync(identityUserId, new CreateListingCommand
+        {
+            Title = Input.Title,
+            Description = Input.Description,
+            Category = Input.Category!.Value,
+            City = Input.City
+        }, HttpContext.RequestAborted);
+
+        if (result.Succeeded)
+            createdTitle = Input.Title.Trim();
+        else
+            errors = result.Errors;
+    }
+
+    // Kun for brugervenlighed. API'et og Domain validerer altid igen (A12).
+    private sealed class InputModel
+    {
+        [Required(ErrorMessage = "Skriv en titel.")]
+        [StringLength(Listing.MaxTitleLength, MinimumLength = Listing.MinTitleLength,
+            ErrorMessage = "Titlen skal være mellem {2} og {1} tegn.")]
+        public string Title { get; set; } = "";
+
+        [StringLength(Listing.MaxDescriptionLength, ErrorMessage = "Beskrivelsen må højst være {1} tegn.")]
+        public string? Description { get; set; }
+
+        [Required(ErrorMessage = "Vælg en kategori.")]
+        public ListingCategory? Category { get; set; }
+
+        [Required(ErrorMessage = "Skriv en by.")]
+        [StringLength(Listing.MaxCityLength, MinimumLength = Listing.MinCityLength,
+            ErrorMessage = "Byen skal være mellem {2} og {1} tegn.")]
+        public string City { get; set; } = "";
+    }
+}

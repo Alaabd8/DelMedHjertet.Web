@@ -1,17 +1,46 @@
 using DelMedHjertet.Infrastructure;
+using DelMedHjertet.Infrastructure.ApiTokens;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.IdentityModel.JsonWebTokens;
+using Microsoft.IdentityModel.Tokens;
 using System.Threading.RateLimiting;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddControllers();
 builder.Services.AddOpenApi();
 builder.Services.AddProblemDetails();
-builder.Services.AddAuthentication();
+
+// A15-A17: API'et accepterer kun korte tokens, som Web har signeret med den hemmelige nøgle.
+var signingKey = ApiTokenSettings.SigningKeyBytes(builder.Configuration[ApiTokenSettings.SigningKeyConfigName]);
+builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer(options =>
+    {
+        options.MapInboundClaims = false; // behold "sub" som "sub"
+        options.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidateIssuer = true,
+            ValidIssuer = ApiTokenSettings.Issuer,
+            ValidateAudience = true,
+            ValidAudience = ApiTokenSettings.Audience,
+            ValidateLifetime = true,
+            RequireExpirationTime = true,
+            ClockSkew = TimeSpan.FromSeconds(30),
+            ValidateIssuerSigningKey = true,
+            RequireSignedTokens = true,
+            IssuerSigningKey = new SymmetricSecurityKey(signingKey),
+            ValidAlgorithms = [SecurityAlgorithms.HmacSha256], // afviser fx "alg": "none"
+            NameClaimType = JwtRegisteredClaimNames.Sub
+        };
+    });
 builder.Services.AddAuthorization();
+
 builder.Services.AddRegistrationInfrastructure(
     builder.Configuration.GetConnectionString("DefaultConnection")
     ?? throw new InvalidOperationException("DefaultConnection mangler."),
     builder.Configuration.GetValue("Identity:RequireConfirmedAccount", true));
+builder.Services.AddListingInfrastructure();
+
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
@@ -22,14 +51,27 @@ builder.Services.AddRateLimiter(options =>
         limiter.QueueLimit = 0;
         limiter.AutoReplenishment = true;
     });
+    // A10: højst 10 annoncer i timen pr. bruger. Brugeren kendes fra tokenets "sub".
+    options.AddPolicy("create-listing", context =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            context.User.FindFirst(JwtRegisteredClaimNames.Sub)?.Value ?? "anonymous",
+            _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 10,
+                Window = TimeSpan.FromHours(1),
+                QueueLimit = 0,
+                AutoReplenishment = true
+            }));
 });
 
 var app = builder.Build();
 app.UseExceptionHandler();
 if (app.Environment.IsDevelopment()) app.MapOpenApi();
 app.UseHttpsRedirection();
-app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
+// Efter login-tjekket: rate limiting pr. bruger kræver, at brugeren er kendt, og kald uden token
+// afvises med 401, før de bruger af nogens kvote.
+app.UseRateLimiter();
 app.MapControllers();
 app.Run();

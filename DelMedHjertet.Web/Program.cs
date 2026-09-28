@@ -1,4 +1,7 @@
 using DelMedHjertet.Infrastructure;
+using DelMedHjertet.Infrastructure.ApiTokens;
+using DelMedHjertet.Web.ApiTokens;
+using DelMedHjertet.Web.Listings;
 using DelMedHjertet.Web.Users;
 using DelMedHjertet.Web.Components;
 using DelMedHjertet.Web.Components.Account;
@@ -68,11 +71,14 @@ var connectionString = builder.Configuration.GetConnectionString("DefaultConnect
 builder.Services.AddRegistrationInfrastructure(connectionString,
     builder.Configuration.GetValue("Identity:RequireConfirmedAccount", true));
 builder.Services.AddDatabaseDeveloperPageExceptionFilter();
-builder.Services.AddHttpClient<RegistrationApiClient>(client =>
-{
-    client.BaseAddress = new Uri(builder.Configuration["Api:BaseUrl"]
-        ?? throw new InvalidOperationException("Api:BaseUrl mangler."));
-});
+var apiBaseUrl = new Uri(builder.Configuration["Api:BaseUrl"]
+    ?? throw new InvalidOperationException("Api:BaseUrl mangler."));
+builder.Services.AddHttpClient<RegistrationApiClient>(client => client.BaseAddress = apiBaseUrl);
+
+// A16-A17: Web laver korte tokens til API'et. Uden gyldig nøgle i user secrets starter Web ikke.
+var apiTokenKey = ApiTokenSettings.SigningKeyBytes(builder.Configuration[ApiTokenSettings.SigningKeyConfigName]);
+builder.Services.AddSingleton(new ApiTokenIssuer(apiTokenKey, TimeProvider.System));
+builder.Services.AddHttpClient<ListingApiClient>(client => client.BaseAddress = apiBaseUrl);
 
 builder.Services.AddSingleton<IEmailSender<ApplicationUser>, IdentityNoOpEmailSender>();
 
