@@ -1,0 +1,13 @@
+using DelMedHjertet.Domain.Listings;
+
+namespace DelMedHjertet.Application.Listings;
+
+// Kun det, siden må vise. Ejerens ID, IdentityUserId og e-mail er her med vilje ikke (S2).
+public record ListingDetails(
+    int Id,
+    string Title,
+    string Description,
+    ListingCategory Category,
+    string City,
+    DateTime CreatedAtUtc,
+    string OwnerName);

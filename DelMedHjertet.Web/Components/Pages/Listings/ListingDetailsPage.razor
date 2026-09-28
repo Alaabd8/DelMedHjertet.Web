@@ -1,0 +1,63 @@
+@page "/annoncer/{Id:int}"
+
+@using System.Globalization
+@using DelMedHjertet.Application.Listings
+@using DelMedHjertet.Web.Listings
+
+@inject ListingApiClient ListingClient
+@inject NavigationManager Navigation
+
+@if (lookup is null)
+{
+    <PageTitle>Annonce</PageTitle>
+}
+else if (lookup.Listing is { } listing)
+{
+    <PageTitle>@listing.Title</PageTitle>
+
+    @* Al brugerens tekst vises som tekst. Aldrig MarkupString (S6). *@
+    <article class="listing-details">
+        <h1>@listing.Title</h1>
+        <p class="listing-meta">
+            @ListingCategoryText.Danish(listing.Category) · @listing.City · @DanishDate(listing.CreatedAtUtc)
+        </p>
+        @if (!string.IsNullOrEmpty(listing.Description))
+        {
+            <p class="listing-description">@listing.Description</p>
+        }
+        <p class="listing-owner">Oprettet af @listing.OwnerName</p>
+    </article>
+}
+else if (lookup.Failed)
+{
+    <PageTitle>Annoncen kunne ikke hentes</PageTitle>
+    <h1>Annoncen kunne ikke hentes</h1>
+    <div class="alert alert-danger" role="alert">Annoncen kunne ikke hentes lige nu. Prøv igen senere.</div>
+    <a class="share-button share-button-green" href="/">Til forsiden</a>
+}
+
+@code {
+    private static readonly CultureInfo Danish = CultureInfo.GetCultureInfo("da-DK");
+    private static readonly TimeZoneInfo DanishTime = TimeZoneInfo.FindSystemTimeZoneById("Europe/Copenhagen");
+
+    private ListingLookup? lookup;
+
+    [Parameter]
+    public int Id { get; set; }
+
+    [CascadingParameter]
+    private HttpContext HttpContext { get; set; } = default!;
+
+    protected override async Task OnInitializedAsync()
+    {
+        lookup = await ListingClient.GetAsync(Id, HttpContext.RequestAborted);
+
+        // N1: "findes ikke" viser appens 404-side med statuskoden 404, ikke en side med status 200.
+        if (lookup.Listing is null && !lookup.Failed)
+            Navigation.NotFound();
+    }
+
+    // Databasen gemmer UTC. Brugeren ser dansk dato, fx "28. september 2026".
+    private static string DanishDate(DateTime utc) =>
+        TimeZoneInfo.ConvertTimeFromUtc(utc, DanishTime).ToString("d. MMMM yyyy", Danish);
+}

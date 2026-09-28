@@ -143,3 +143,9 @@ body:has(.menu-drawer[open]) { overflow: hidden; }
 .password-toggle:hover { text-decoration: underline; }
 .form-floating > .form-control.has-toggle { padding-right: 72px; }
 .form-floating > .form-control.has-toggle::placeholder { color: transparent; }
+
+/* Vis annonce */
+.listing-details { max-width: 720px; }
+.listing-meta { color: var(--muted); }
+.listing-description { white-space: pre-line; } /* linjeskift vises uden at lave HTML (S6) */
+.listing-owner { color: var(--muted); font-style: italic; }

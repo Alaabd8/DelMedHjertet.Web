@@ -22,7 +22,8 @@
             <div class="alert alert-success" role="status">
                 Din annonce <strong>@createdTitle</strong> er oprettet.
             </div>
-            <a class="share-button share-button-green" href="/annoncer/opret">Opret en annonce mere</a>
+            <a class="share-button share-button-green" href="/annoncer/@createdId">Se annoncen</a>
+            <a class="share-button share-button-orange" href="/annoncer/opret">Opret en annonce mere</a>
         }
         else
         {
@@ -78,6 +79,7 @@
 @code {
     private string[] errors = [];
     private string? createdTitle;
+    private int? createdId;
 
     [CascadingParameter]
     private HttpContext HttpContext { get; set; } = default!;
@@ -109,7 +111,10 @@
         }, HttpContext.RequestAborted);
 
         if (result.Succeeded)
+        {
             createdTitle = Input.Title.Trim();
+            createdId = result.ListingId;
+        }
         else
             errors = result.Errors;
     }
