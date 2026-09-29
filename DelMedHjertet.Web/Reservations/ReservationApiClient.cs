@@ -37,6 +37,48 @@ public class ReservationApiClient(HttpClient client, ApiTokenIssuer tokens, ILog
         }
     }
 
+    // Annullér den aktive reservation (AR2, AR3). API'et afgør, om brugeren må.
+    public async Task<CancelReservationResult> CancelAsync(string identityUserId, int listingId,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Delete, $"api/listings/{listingId}/reservation");
+            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", tokens.CreateToken(identityUserId));
+
+            using var response = await client.SendAsync(request, cancellationToken);
+
+            if (response.StatusCode == HttpStatusCode.TooManyRequests)
+                return Failed("Du har prøvet mange gange. Prøv igen om en time.");
+
+            if (response.StatusCode == HttpStatusCode.Unauthorized)
+            {
+                logger.LogWarning("Reservation API rejected the access token.");
+                return Failed("Du skal logge ind igen.");
+            }
+
+            // 200 og 404 har begge et CancelReservationResult med en dansk besked.
+            if (response.StatusCode is HttpStatusCode.OK or HttpStatusCode.NotFound)
+            {
+                var result = await response.Content.ReadFromJsonAsync<CancelReservationResult>(
+                    new JsonSerializerOptions(JsonSerializerDefaults.Web), cancellationToken);
+                if (result is not null)
+                    return result;
+            }
+
+            logger.LogWarning("Reservation API returned unexpected status {StatusCode}.", (int)response.StatusCode);
+            return Failed("Reservationen kunne ikke annulleres. Prøv igen senere.");
+        }
+        catch (Exception exception) when (exception is HttpRequestException or TaskCanceledException or JsonException)
+        {
+            logger.LogError(exception, "Reservation API call failed.");
+            return Failed("Reservationen kunne ikke annulleres. Prøv igen senere.");
+        }
+    }
+
+    private static CancelReservationResult Failed(string error) =>
+        new(CancelReservationOutcome.NotFound, null, error);
+
     public async Task<ReserveListingResult> ReserveAsync(string identityUserId, int listingId,
         CancellationToken cancellationToken = default)
     {

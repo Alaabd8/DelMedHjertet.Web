@@ -10,6 +10,7 @@ public interface IReservationRepository
     // reservation for annoncen, fx fordi en anden nåede det samme øjeblik (RV6).
     Task AddAsync(Reservation reservation, CancellationToken cancellationToken = default);
 
+    // Kaster ReservationChangedException, hvis en anden har ændret reservationens status i mellemtiden (X1).
     Task UpdateAsync(Reservation reservation, CancellationToken cancellationToken = default);
     Task DeleteAsync(Reservation reservation, CancellationToken cancellationToken = default);
 

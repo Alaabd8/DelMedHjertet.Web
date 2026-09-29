@@ -51,6 +51,69 @@ public class ReservationTests
         Assert.Throws<ArgumentException>(() =>
             Reservation.Create(Listing(), OtherUserId, new DateTime(2026, 9, 29, 10, 0, 0)));
 
+    private static readonly DateTime Later = Now.AddHours(2);
+
+    [Fact]
+    public void NewReservationIsNotCancelled()
+    {
+        var reservation = Reservation.Create(Listing(), OtherUserId, Now);
+
+        Assert.Null(reservation.CancelledAtUtc);
+        Assert.Null(reservation.CancelledBy);
+    }
+
+    [Fact]
+    public void ReserverCanCancel() // AR2
+    {
+        var reservation = Reservation.Create(Listing(), OtherUserId, Now);
+
+        reservation.Cancel(OtherUserId, OwnerId, Later);
+
+        Assert.Equal(ReservationStatus.Cancelled, reservation.Status);
+        Assert.Equal(CancelledBy.Reserver, reservation.CancelledBy);
+        Assert.Equal(Later, reservation.CancelledAtUtc);
+    }
+
+    [Fact]
+    public void OwnerCanCancel() // AR3
+    {
+        var reservation = Reservation.Create(Listing(), OtherUserId, Now);
+
+        reservation.Cancel(OwnerId, OwnerId, Later);
+
+        Assert.Equal(ReservationStatus.Cancelled, reservation.Status);
+        Assert.Equal(CancelledBy.Owner, reservation.CancelledBy);
+    }
+
+    [Fact]
+    public void StrangerCannotCancelAndNothingChanges() // AR4
+    {
+        var reservation = Reservation.Create(Listing(), OtherUserId, Now);
+
+        Assert.Throws<ArgumentException>(() => reservation.Cancel(userId: 99, OwnerId, Later));
+        Assert.Equal(ReservationStatus.Active, reservation.Status);
+        Assert.Null(reservation.CancelledBy);
+    }
+
+    [Fact]
+    public void CannotCancelTwice()
+    {
+        var reservation = Reservation.Create(Listing(), OtherUserId, Now);
+        reservation.Cancel(OtherUserId, OwnerId, Later);
+
+        Assert.Throws<InvalidOperationException>(() => reservation.Cancel(OwnerId, OwnerId, Later));
+        Assert.Equal(CancelledBy.Reserver, reservation.CancelledBy); // den første annullering står stadig
+    }
+
+    [Fact]
+    public void CancelRejectsTimeThatIsNotUtc()
+    {
+        var reservation = Reservation.Create(Listing(), OtherUserId, Now);
+
+        Assert.Throws<ArgumentException>(() =>
+            reservation.Cancel(OtherUserId, OwnerId, new DateTime(2026, 9, 30, 12, 0, 0)));
+    }
+
     [Fact]
     public void CanOnlyBeCreatedThroughCreate()
     {
@@ -58,7 +121,8 @@ public class ReservationTests
         Assert.Empty(typeof(Reservation).GetConstructors());
         Assert.All(
             new[] { nameof(Reservation.ListingId), nameof(Reservation.ReservedById),
-                    nameof(Reservation.CreatedAtUtc), nameof(Reservation.Status) },
+                    nameof(Reservation.CreatedAtUtc), nameof(Reservation.Status),
+                    nameof(Reservation.CancelledAtUtc), nameof(Reservation.CancelledBy) },
             name => Assert.False(typeof(Reservation).GetProperty(name)!.SetMethod!.IsPublic));
     }
 }

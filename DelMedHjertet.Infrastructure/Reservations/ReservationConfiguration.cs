@@ -13,12 +13,25 @@ public class ReservationConfiguration : IEntityTypeConfiguration<Reservation>
     {
         entity.ToTable("Reservations");
         entity.HasKey(reservation => reservation.Id);
-        entity.Property(reservation => reservation.Status).IsRequired();
+        // X1: Status er et samtidighedstoken. EF gemmer kun en ændring, hvis status stadig er den, der blev læst
+        // (UPDATE ... WHERE Id = @id AND Status = @gammelStatus). To samtidige annulleringer: kun den første lykkes.
+        entity.Property(reservation => reservation.Status).IsRequired().IsConcurrencyToken();
 
         // SQL Server gemmer ikke, at tiden er UTC. Samme løsning som på Listing.
         entity.Property(reservation => reservation.CreatedAtUtc).IsRequired().HasConversion(
             toDatabase => toDatabase,
             fromDatabase => DateTime.SpecifyKind(fromDatabase, DateTimeKind.Utc));
+
+        // AR6: tom, så længe reservationen er aktiv. Samme UTC-løsning som CreatedAtUtc, bare for en tom værdi.
+        entity.Property(reservation => reservation.CancelledAtUtc).HasConversion(
+            toDatabase => toDatabase,
+            fromDatabase => fromDatabase.HasValue
+                ? DateTime.SpecifyKind(fromDatabase.Value, DateTimeKind.Utc)
+                : fromDatabase);
+
+        // AR6: rollen (Reserver eller Owner), ikke et bruger-id. Derfor ingen ny fremmednøgle, der kan blokere
+        // "Slet konto".
+        entity.Property(reservation => reservation.CancelledBy);
 
         // RV5 og RV6: højst én aktiv reservation pr. annonce. Databasen afviser nummer to, også når to anmodninger
         // kommer samtidig. Filteret gør, at annullerede reservationer (senere) ikke tæller med.

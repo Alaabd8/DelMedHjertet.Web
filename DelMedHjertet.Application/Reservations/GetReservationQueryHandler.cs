@@ -35,6 +35,6 @@ public class GetReservationQueryHandler(
         if (reservedBy is null)
             return null;
 
-        return new ReservationDetails(reservedBy.Name, reservation.CreatedAtUtc, isMine); // RV15, RV17
+        return new ReservationDetails(reservedBy.Name, reservation.CreatedAtUtc, isMine, isOwner); // RV15, RV17
     }
 }
