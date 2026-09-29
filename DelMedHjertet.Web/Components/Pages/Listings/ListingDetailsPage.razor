@@ -1,6 +1,5 @@
 @page "/annoncer/{Id:int}"
 
-@using System.Globalization
 @using DelMedHjertet.Application.Listings
 @using DelMedHjertet.Web.Listings
 
@@ -19,7 +18,7 @@ else if (lookup.Listing is { } listing)
     <article class="listing-details">
         <h1>@listing.Title</h1>
         <p class="listing-meta">
-            @ListingCategoryText.Danish(listing.Category) · @listing.City · @DanishDate(listing.CreatedAtUtc)
+            @ListingCategoryText.Danish(listing.Category) · @listing.City · @ListingDateText.Danish(listing.CreatedAtUtc)
         </p>
         @if (!string.IsNullOrEmpty(listing.Description))
         {
@@ -37,9 +36,6 @@ else if (lookup.Failed)
 }
 
 @code {
-    private static readonly CultureInfo Danish = CultureInfo.GetCultureInfo("da-DK");
-    private static readonly TimeZoneInfo DanishTime = TimeZoneInfo.FindSystemTimeZoneById("Europe/Copenhagen");
-
     private ListingLookup? lookup;
 
     [Parameter]
@@ -56,8 +52,4 @@ else if (lookup.Failed)
         if (lookup.Listing is null && !lookup.Failed)
             Navigation.NotFound();
     }
-
-    // Databasen gemmer UTC. Brugeren ser dansk dato, fx "28. september 2026".
-    private static string DanishDate(DateTime utc) =>
-        TimeZoneInfo.ConvertTimeFromUtc(utc, DanishTime).ToString("d. MMMM yyyy", Danish);
 }

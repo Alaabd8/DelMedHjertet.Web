@@ -56,6 +56,7 @@ public static class DependencyInjection
         services.AddScoped<IListingRepository, ListingRepository>();
         services.AddScoped<CreateListingCommandHandler>();
         services.AddScoped<GetListingQueryHandler>();
+        services.AddScoped<ListActiveListingsQueryHandler>();
         return services;
     }
 }

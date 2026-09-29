@@ -149,3 +149,10 @@ body:has(.menu-drawer[open]) { overflow: hidden; }
 .listing-meta { color: var(--muted); }
 .listing-description { white-space: pre-line; } /* linjeskift vises uden at lave HTML (S6) */
 .listing-owner { color: var(--muted); font-style: italic; }
+
+/* Gives væk: listen */
+.listing-grid { list-style: none; padding: 0; margin: 24px 0; display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
+.listing-card { display: flex; flex-direction: column; gap: 6px; height: 100%; padding: 18px 20px; border: 1px solid var(--line); border-radius: 16px; background: white; color: var(--ink); text-decoration: none; }
+.listing-card:hover { border-color: var(--green); }
+.listing-card-title { font-family: Georgia, serif; font-weight: 700; font-size: 19px; overflow-wrap: anywhere; }
+.listing-pager { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }

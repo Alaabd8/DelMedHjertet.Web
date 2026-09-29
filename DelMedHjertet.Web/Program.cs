@@ -40,31 +40,43 @@ builder.Services.ConfigureApplicationCookie(options =>
     options.LoginPath = "/Account/Login";
 });
 
-// Login attempts: at most 10 per minute per IP address.
+// Rate limiting pr. IP-adresse i Web, fordi API'et kun ser Web-serverens IP:
+// login-forsøg højst 10 i minuttet (L5), listen "Gives væk" højst 60 i minuttet (GV9).
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
     options.OnRejected = async (context, cancellationToken) =>
     {
+        var message = IsListPage(context.HttpContext.Request)
+            ? "For mange visninger på kort tid. Vent et minut og prøv igen."
+            : "For mange loginforsøg. Vent et minut og prøv igen.";
         context.HttpContext.Response.ContentType = "text/plain; charset=utf-8";
-        await context.HttpContext.Response.WriteAsync("For mange loginforsøg. Vent et minut og prøv igen.", cancellationToken);
+        await context.HttpContext.Response.WriteAsync(message, cancellationToken);
     };
     options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(context =>
     {
+        var ip = context.Connection.RemoteIpAddress?.ToString() ?? "unknown";
         var isLoginAttempt = HttpMethods.IsPost(context.Request.Method)
             && context.Request.Path.StartsWithSegments("/Account/Login", StringComparison.OrdinalIgnoreCase);
-        if (!isLoginAttempt)
-            return RateLimitPartition.GetNoLimiter("other");
 
-        return RateLimitPartition.GetFixedWindowLimiter(
-            context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
-            _ => new FixedWindowRateLimiterOptions
-            {
-                PermitLimit = 10,
-                Window = TimeSpan.FromMinutes(1),
-                QueueLimit = 0
-            });
+        if (isLoginAttempt)
+            return FixedWindowPerMinute($"login:{ip}", 10);
+        if (IsListPage(context.Request))
+            return FixedWindowPerMinute($"list:{ip}", 60);
+        return RateLimitPartition.GetNoLimiter("other");
     });
+
+    static bool IsListPage(HttpRequest request) =>
+        HttpMethods.IsGet(request.Method)
+        && request.Path.StartsWithSegments("/gives-vaek", StringComparison.OrdinalIgnoreCase);
+
+    static RateLimitPartition<string> FixedWindowPerMinute(string key, int limit) =>
+        RateLimitPartition.GetFixedWindowLimiter(key, _ => new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = limit,
+            Window = TimeSpan.FromMinutes(1),
+            QueueLimit = 0
+        });
 });
 
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection") ?? throw new InvalidOperationException("Connection string 'DefaultConnection' not found.");
