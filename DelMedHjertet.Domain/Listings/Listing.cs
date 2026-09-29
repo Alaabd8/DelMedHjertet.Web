@@ -11,6 +11,7 @@ public class Listing : EntityBase
     public const int MaxCityLength = 60;
 
     public int OwnerId { get; private set; }
+    public ListingType Type { get; private set; }
     public string Title { get; private set; } = "";
     public string Description { get; private set; } = "";
     public ListingCategory Category { get; private set; }
@@ -20,18 +21,21 @@ public class Listing : EntityBase
 
     private Listing() { } // EF Core
 
-    // Ejer, status og tidspunkt sættes her og kan ikke ændres udefra (A2, A7).
-    public Listing(int ownerId, string title, string? description, ListingCategory category, string city,
-        DateTime createdAtUtc)
+    // Ejer, type, status og tidspunkt sættes her og kan ikke ændres udefra (A2, A7, F3).
+    public Listing(int ownerId, ListingType type, string title, string? description, ListingCategory category,
+        string city, DateTime createdAtUtc)
     {
         if (ownerId <= 0)
             throw new ArgumentException("Ugyldig ejer.", nameof(ownerId));
+        if (!Enum.IsDefined(type))
+            throw new ArgumentException("Ugyldig type.", nameof(type));
         if (!Enum.IsDefined(category))
             throw new ArgumentException("Vælg en gyldig kategori.", nameof(category));
         if (createdAtUtc.Kind != DateTimeKind.Utc)
             throw new ArgumentException("Tidspunktet skal være i UTC.", nameof(createdAtUtc));
 
         OwnerId = ownerId;
+        Type = type;
         Title = ValidText(title, MinTitleLength, MaxTitleLength, "Titel", nameof(title));
         Description = ValidDescription(description);
         Category = category;

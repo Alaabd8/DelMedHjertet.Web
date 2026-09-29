@@ -16,6 +16,7 @@ else if (lookup.Listing is { } listing)
 
     @* Al brugerens tekst vises som tekst. Aldrig MarkupString (S6). *@
     <article class="listing-details">
+        <span class="welcome-badge">@ListingTypeText.Danish(listing.Type)</span> @* F5 *@
         <h1>@listing.Title</h1>
         <p class="listing-meta">
             @ListingCategoryText.Danish(listing.Category) · @listing.City · @ListingDateText.Danish(listing.CreatedAtUtc)

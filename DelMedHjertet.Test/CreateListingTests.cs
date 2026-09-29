@@ -27,7 +27,7 @@ public class CreateListingTests
     [Fact]
     public async Task SavesListingWithOwnerFromLoginAndServerTime()
     {
-        var result = await Handler().HandleAsync(AlaaIdentityId, ValidCommand());
+        var result = await Handler().HandleAsync(AlaaIdentityId, ListingType.Offer, ValidCommand());
 
         Assert.True(result.Succeeded);
         var saved = Assert.Single(listings.Saved);
@@ -41,12 +41,33 @@ public class CreateListingTests
     }
 
     [Theory]
+    [InlineData(ListingType.Offer)]
+    [InlineData(ListingType.Wanted)]
+    public async Task SavesTheTypeFromTheCallerNotFromTheCommand(ListingType type)
+    {
+        var result = await Handler().HandleAsync(AlaaIdentityId, type, ValidCommand());
+
+        Assert.True(result.Succeeded);
+        Assert.Equal(type, Assert.Single(listings.Saved).Type);
+    }
+
+    [Fact]
+    public void CommandHasNoTypeField()
+    {
+        // F2 og A8: klienten kan kun sende de fire felter. Type, ejer, status og tid findes ikke på kommandoen.
+        var names = typeof(CreateListingCommand).GetProperties()
+            .Select(property => property.Name)
+            .Order(StringComparer.Ordinal);
+        Assert.Equal(new[] { "Category", "City", "Description", "Title" }, names);
+    }
+
+    [Theory]
     [InlineData("")]
     [InlineData("  ")]
     [InlineData("ukendt-bruger")]
     public async Task RejectsUserWithoutProfileAndSavesNothing(string identityUserId)
     {
-        var result = await Handler().HandleAsync(identityUserId, ValidCommand());
+        var result = await Handler().HandleAsync(identityUserId, ListingType.Offer, ValidCommand());
 
         Assert.False(result.Succeeded);
         Assert.Empty(listings.Saved);
@@ -62,7 +83,7 @@ public class CreateListingTests
         var command = new CreateListingCommand
             { Title = title, Description = description, Category = category, City = city };
 
-        var result = await Handler().HandleAsync(AlaaIdentityId, command);
+        var result = await Handler().HandleAsync(AlaaIdentityId, ListingType.Offer, command);
 
         Assert.False(result.Succeeded);
         Assert.Empty(listings.Saved);
@@ -71,7 +92,7 @@ public class CreateListingTests
     [Fact]
     public async Task ReturnsAllErrorsAtOnce()
     {
-        var result = await Handler().HandleAsync(AlaaIdentityId, new CreateListingCommand());
+        var result = await Handler().HandleAsync(AlaaIdentityId, ListingType.Offer, new CreateListingCommand());
 
         // Titel, kategori og by. Beskrivelse er frivillig.
         Assert.Equal(3, result.Errors.Length);
@@ -83,7 +104,7 @@ public class CreateListingTests
         var command = ValidCommand();
         command.Description = null;
 
-        var result = await Handler().HandleAsync(AlaaIdentityId, command);
+        var result = await Handler().HandleAsync(AlaaIdentityId, ListingType.Offer, command);
 
         Assert.True(result.Succeeded);
         Assert.Equal("", Assert.Single(listings.Saved).Description);
@@ -95,7 +116,7 @@ public class CreateListingTests
         var command = ValidCommand();
         command.Description = new string('a', Listing.MaxDescriptionLength + 1);
 
-        var result = await Handler().HandleAsync(AlaaIdentityId, command);
+        var result = await Handler().HandleAsync(AlaaIdentityId, ListingType.Offer, command);
 
         Assert.False(result.Succeeded);
         Assert.Empty(listings.Saved);
@@ -104,7 +125,7 @@ public class CreateListingTests
     [Fact]
     public async Task InvalidInputIsRejectedBeforeLookingUpUser()
     {
-        await Handler().HandleAsync(AlaaIdentityId, new CreateListingCommand());
+        await Handler().HandleAsync(AlaaIdentityId, ListingType.Offer, new CreateListingCommand());
 
         Assert.False(users.WasCalled);
     }
@@ -144,7 +165,7 @@ public class CreateListingTests
 
         public Task<Listing?> GetByIdAsync(int id, CancellationToken cancellationToken = default) =>
             throw new NotSupportedException();
-        public Task<IReadOnlyList<Listing>> GetActivePageAsync(int skip, int take,
+        public Task<IReadOnlyList<Listing>> GetActivePageAsync(ListingType type, int skip, int take,
             CancellationToken cancellationToken = default) => throw new NotSupportedException();
         public Task UpdateAsync(Listing listing, CancellationToken cancellationToken = default) =>
             throw new NotSupportedException();

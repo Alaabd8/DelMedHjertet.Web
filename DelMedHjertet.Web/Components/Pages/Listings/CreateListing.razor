@@ -1,4 +1,5 @@
 @page "/annoncer/opret"
+@page "/foresporgsler/opret"
 @attribute [Authorize]
 
 @using System.ComponentModel.DataAnnotations
@@ -9,10 +10,11 @@
 @using Microsoft.AspNetCore.Authorization
 
 @inject ListingApiClient ListingClient
+@inject NavigationManager Navigation
 
-<PageTitle>Opret annonce</PageTitle>
+<PageTitle>Opret @text.Noun</PageTitle>
 
-<h1>Opret annonce</h1>
+<h1>Opret @text.Noun</h1>
 
 <div class="row">
     <div class="col-lg-6">
@@ -20,10 +22,10 @@
         {
             @* Razor viser teksten som tekst, aldrig som HTML (A11). *@
             <div class="alert alert-success" role="status">
-                Din annonce <strong>@createdTitle</strong> er oprettet.
+                Din @text.Noun <strong>@createdTitle</strong> er oprettet.
             </div>
-            <a class="share-button share-button-green" href="/annoncer/@createdId">Se annoncen</a>
-            <a class="share-button share-button-orange" href="/annoncer/opret">Opret en annonce mere</a>
+            <a class="share-button share-button-green" href="/annoncer/@createdId">Se @text.Definite</a>
+            <a class="share-button share-button-orange" href="@text.CreatePath">Opret en @text.Noun mere</a>
         }
         else
         {
@@ -49,7 +51,7 @@
                                    style="height: 140px" maxlength="@Listing.MaxDescriptionLength"
                                    placeholder="Beskrivelse" aria-describedby="description-help" />
                     <label for="Input.Description">Beskrivelse (frivillig)</label>
-                    <small id="description-help" class="text-muted">Fortæl gerne om stand og afhentning.</small>
+                    <small id="description-help" class="text-muted">@text.DescriptionHelp</small>
                     <ValidationMessage For="() => Input.Description" class="text-danger" />
                 </div>
                 <div class="form-floating mb-3">
@@ -70,13 +72,23 @@
                     <label for="Input.City">By</label>
                     <ValidationMessage For="() => Input.City" class="text-danger" />
                 </div>
-                <button type="submit" class="w-100 btn btn-lg btn-primary">Opret annonce</button>
+                <button type="submit" class="w-100 btn btn-lg btn-primary">Opret @text.Noun</button>
             </EditForm>
         }
     </div>
 </div>
 
 @code {
+    // Samme formular til begge typer. Adressen bestemmer typen, ligesom endpointet gør i API'et (F2).
+    private sealed record PageText(string Noun, string Definite, string CreatePath, string DescriptionHelp);
+
+    private static readonly PageText OfferText = new("annonce", "annoncen", "/annoncer/opret",
+        "Fortæl gerne om stand og afhentning.");
+    private static readonly PageText WantedText = new("forespørgsel", "forespørgslen", "/foresporgsler/opret",
+        "Fortæl gerne, hvad du søger, og hvornår du har brug for det.");
+
+    private ListingType type;
+    private PageText text = OfferText;
     private string[] errors = [];
     private string? createdTitle;
     private int? createdId;
@@ -90,6 +102,11 @@
     protected override void OnInitialized()
     {
         Input ??= new();
+        type = Navigation.ToBaseRelativePath(Navigation.Uri)
+            .StartsWith("foresporgsler/", StringComparison.OrdinalIgnoreCase)
+            ? ListingType.Wanted
+            : ListingType.Offer;
+        text = type == ListingType.Wanted ? WantedText : OfferText;
     }
 
     private async Task Create()
@@ -102,7 +119,7 @@
             return;
         }
 
-        var result = await ListingClient.CreateAsync(identityUserId, new CreateListingCommand
+        var result = await ListingClient.CreateAsync(identityUserId, type, new CreateListingCommand
         {
             Title = Input.Title,
             Description = Input.Description,

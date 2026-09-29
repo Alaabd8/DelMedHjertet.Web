@@ -10,7 +10,7 @@ public class ListActiveListingsTests
 
     private static List<Listing> Listings(int count) =>
         Enumerable.Range(1, count)
-            .Select(i => new Listing(7, $"Ting {i}", "Beskrivelse", ListingCategory.Other, "Odense", Now) { Id = i })
+            .Select(i => new Listing(7, ListingType.Offer, $"Ting {i}", "Beskrivelse", ListingCategory.Other, "Odense", Now) { Id = i })
             .ToList();
 
     [Theory]
@@ -21,7 +21,7 @@ public class ListActiveListingsTests
     {
         var repository = new FakeListings(Listings(3));
 
-        var result = await new ListActiveListingsQueryHandler(repository).HandleAsync(page);
+        var result = await new ListActiveListingsQueryHandler(repository).HandleAsync(ListingType.Offer, page);
 
         Assert.Equal(1, result.Page);
         Assert.Equal(0, repository.Skip);
@@ -33,16 +33,29 @@ public class ListActiveListingsTests
     {
         var repository = new FakeListings(Listings(3));
 
-        await new ListActiveListingsQueryHandler(repository).HandleAsync(3);
+        await new ListActiveListingsQueryHandler(repository).HandleAsync(ListingType.Offer, 3);
 
         Assert.Equal(24, repository.Skip);
         Assert.Equal(13, repository.Take); // 12 + én for at se, om der er en næste side
     }
 
+    [Theory]
+    [InlineData(ListingType.Offer)]
+    [InlineData(ListingType.Wanted)]
+    public async Task AsksTheRepositoryForTheChosenTypeOnly(ListingType type)
+    {
+        // F6: "Gives væk" beder om Offer, så forespørgsler aldrig kommer med.
+        var repository = new FakeListings(Listings(3));
+
+        await new ListActiveListingsQueryHandler(repository).HandleAsync(type, 1);
+
+        Assert.Equal(type, repository.Type);
+    }
+
     [Fact]
     public async Task ThirteenFoundGivesTwelveAndANextPage()
     {
-        var result = await new ListActiveListingsQueryHandler(new FakeListings(Listings(13))).HandleAsync(1);
+        var result = await new ListActiveListingsQueryHandler(new FakeListings(Listings(13))).HandleAsync(ListingType.Offer, 1);
 
         Assert.Equal(12, result.Listings.Count);
         Assert.True(result.HasNext);
@@ -51,7 +64,7 @@ public class ListActiveListingsTests
     [Fact]
     public async Task TwelveFoundGivesNoNextPage()
     {
-        var result = await new ListActiveListingsQueryHandler(new FakeListings(Listings(12))).HandleAsync(1);
+        var result = await new ListActiveListingsQueryHandler(new FakeListings(Listings(12))).HandleAsync(ListingType.Offer, 1);
 
         Assert.Equal(12, result.Listings.Count);
         Assert.False(result.HasNext);
@@ -60,7 +73,7 @@ public class ListActiveListingsTests
     [Fact]
     public async Task PageTwoHasAPreviousPage()
     {
-        var result = await new ListActiveListingsQueryHandler(new FakeListings([])).HandleAsync(2);
+        var result = await new ListActiveListingsQueryHandler(new FakeListings([])).HandleAsync(ListingType.Offer, 2);
 
         Assert.True(result.HasPrevious);
         Assert.Empty(result.Listings);
@@ -71,7 +84,7 @@ public class ListActiveListingsTests
     {
         var repository = new FakeListings(Listings(3));
 
-        var result = await new ListActiveListingsQueryHandler(repository).HandleAsync(int.MaxValue);
+        var result = await new ListActiveListingsQueryHandler(repository).HandleAsync(ListingType.Offer, int.MaxValue);
 
         Assert.Empty(result.Listings);
         Assert.False(repository.WasCalled);
@@ -80,7 +93,7 @@ public class ListActiveListingsTests
     [Fact]
     public async Task SummaryHasTheListingsFields()
     {
-        var result = await new ListActiveListingsQueryHandler(new FakeListings(Listings(1))).HandleAsync(1);
+        var result = await new ListActiveListingsQueryHandler(new FakeListings(Listings(1))).HandleAsync(ListingType.Offer, 1);
 
         var summary = Assert.Single(result.Listings);
         Assert.Equal(new ListingSummary(1, "Ting 1", ListingCategory.Other, "Odense", Now), summary);
@@ -99,13 +112,15 @@ public class ListActiveListingsTests
     private class FakeListings(List<Listing> stored) : IListingRepository
     {
         public bool WasCalled { get; private set; }
+        public ListingType? Type { get; private set; }
         public int Skip { get; private set; }
         public int Take { get; private set; }
 
-        public Task<IReadOnlyList<Listing>> GetActivePageAsync(int skip, int take,
+        public Task<IReadOnlyList<Listing>> GetActivePageAsync(ListingType type, int skip, int take,
             CancellationToken cancellationToken = default)
         {
             WasCalled = true;
+            Type = type;
             Skip = skip;
             Take = take;
             return Task.FromResult<IReadOnlyList<Listing>>(stored.Take(take).ToList());

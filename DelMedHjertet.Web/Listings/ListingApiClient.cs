@@ -3,13 +3,14 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
 using DelMedHjertet.Application.Listings;
+using DelMedHjertet.Domain.Listings;
 using DelMedHjertet.Web.ApiTokens;
 
 namespace DelMedHjertet.Web.Listings;
 
 public class ListingApiClient(HttpClient client, ApiTokenIssuer tokens, ILogger<ListingApiClient> logger)
 {
-    private const string GenericError = "Annoncen kunne ikke oprettes. Prøv igen senere.";
+    private const string GenericError = "Opslaget kunne ikke oprettes. Prøv igen senere.";
 
     // Listen kræver ikke login. Returnerer null, hvis API'et ikke svarer som forventet (GV11).
     public async Task<ListingPage?> GetPageAsync(int page, CancellationToken cancellationToken = default)
@@ -59,12 +60,14 @@ public class ListingApiClient(HttpClient client, ApiTokenIssuer tokens, ILogger<
         }
     }
 
-    public async Task<CreateListingResult> CreateAsync(string identityUserId, CreateListingCommand command,
-        CancellationToken cancellationToken = default)
+    // Typen vælger endpointet. API'et sætter typen ud fra adressen, så den sendes ikke i JSON (F2).
+    public async Task<CreateListingResult> CreateAsync(string identityUserId, ListingType type,
+        CreateListingCommand command, CancellationToken cancellationToken = default)
     {
         try
         {
-            using var request = new HttpRequestMessage(HttpMethod.Post, "api/listings")
+            var path = type == ListingType.Wanted ? "api/requests" : "api/listings";
+            using var request = new HttpRequestMessage(HttpMethod.Post, path)
             {
                 Content = JsonContent.Create(command)
             };
@@ -74,7 +77,7 @@ public class ListingApiClient(HttpClient client, ApiTokenIssuer tokens, ILogger<
             using var response = await client.SendAsync(request, cancellationToken);
 
             if (response.StatusCode == HttpStatusCode.TooManyRequests)
-                return CreateListingResult.Failure("Du har oprettet mange annoncer på kort tid. Prøv igen om en time.");
+                return CreateListingResult.Failure("Du har oprettet mange opslag på kort tid. Prøv igen om en time.");
 
             if (response.StatusCode == HttpStatusCode.Unauthorized)
             {
