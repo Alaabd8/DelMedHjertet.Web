@@ -12,4 +12,5 @@ public record ListingDetails(
     string City,
     DateTime CreatedAtUtc,
     string OwnerName,
-    bool IsReserved); // RV7. Hvem der reserverede, sendes ikke ud
+    bool IsReserved,  // RV7. Hvem der reserverede, sendes ikke ud
+    bool IsGivenAway); // MA5: tingen er hentet

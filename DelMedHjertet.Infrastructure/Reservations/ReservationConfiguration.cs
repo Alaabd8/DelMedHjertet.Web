@@ -33,12 +33,20 @@ public class ReservationConfiguration : IEntityTypeConfiguration<Reservation>
         // "Slet konto".
         entity.Property(reservation => reservation.CancelledBy);
 
-        // RV5 og RV6: højst én aktiv reservation pr. annonce. Databasen afviser nummer to, også når to anmodninger
-        // kommer samtidig. Filteret gør, at annullerede reservationer (senere) ikke tæller med.
+        // MA4: tom, indtil ejeren markerer tingen som hentet. Samme UTC-løsning som CancelledAtUtc.
+        entity.Property(reservation => reservation.PickedUpAtUtc).HasConversion(
+            toDatabase => toDatabase,
+            fromDatabase => fromDatabase.HasValue
+                ? DateTime.SpecifyKind(fromDatabase.Value, DateTimeKind.Utc)
+                : fromDatabase);
+
+        // RV5, RV6 og MA6: højst én reservation pr. annonce, der er aktiv ELLER afhentet. Databasen afviser en ny
+        // reservation på en annonce, der er reserveret eller givet væk, også ved samtidige kald. Annullerede
+        // reservationer tæller ikke, så en annonce kan reserveres igen efter en annullering.
         entity.HasIndex(reservation => reservation.ListingId)
             .IsUnique()
-            .HasFilter($"[Status] = {(int)ReservationStatus.Active}")
-            .HasDatabaseName("IX_Reservations_ListingId_Active");
+            .HasFilter($"[Status] IN ({(int)ReservationStatus.Active}, {(int)ReservationStatus.PickedUp})")
+            .HasDatabaseName("IX_Reservations_ListingId_ActiveOrPickedUp");
 
         // RV8: tæller brugerens aktive reservationer uden at læse hele tabellen.
         entity.HasIndex(reservation => new { reservation.ReservedById, reservation.Status });

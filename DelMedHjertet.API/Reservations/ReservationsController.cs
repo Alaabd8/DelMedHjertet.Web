@@ -13,8 +13,40 @@ public class ReservationsController(
     ReserveListingCommandHandler handler,
     GetReservationQueryHandler getReservation,
     CancelReservationCommandHandler cancel,
+    MarkPickedUpCommandHandler markPickedUp,
     ILogger<ReservationsController> logger) : ControllerBase
 {
+    // Markér som afhentet. Kun ejeren. Den, der reserverede, alle andre og "ingen aktiv reservation" får samme 404
+    // (MA2, MA3). Samme kvote som reservér og annullér (MA11).
+    [HttpPost("pickup")]
+    [EnableRateLimiting("reserve")]
+    [RequestSizeLimit(1024)] // der sendes ingen data
+    public async Task<ActionResult<MarkPickedUpResult>> MarkPickedUp(int listingId, CancellationToken cancellationToken)
+    {
+        var identityUserId = User.FindFirst(JwtRegisteredClaimNames.Sub)?.Value;
+        if (string.IsNullOrWhiteSpace(identityUserId))
+            return Unauthorized();
+
+        try
+        {
+            var result = await markPickedUp.HandleAsync(identityUserId, listingId, cancellationToken);
+            if (!result.Succeeded)
+                return NotFound(result);
+
+            // Kun id'er i loggen (MA13).
+            logger.LogInformation("Listing {ListingId} marked as picked up by owner {IdentityUserId}.",
+                listingId, identityUserId);
+            return Ok(result);
+        }
+        catch (Exception exception)
+        {
+            logger.LogError(exception, "Marking listing {ListingId} as picked up failed unexpectedly.", listingId);
+            return Problem(
+                statusCode: StatusCodes.Status500InternalServerError,
+                title: "Annoncen kunne ikke markeres som afhentet");
+        }
+    }
+
     // Annullér den aktive reservation. Kun den, der reserverede, og ejeren. Alle andre og "ingen reservation" får
     // samme 404 (AR4, AR8). Samme kvote som reservation, så man ikke kan reservere og annullere i en løkke (AR10).
     [HttpDelete]

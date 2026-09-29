@@ -17,6 +17,9 @@ public interface IReservationRepository
     // Findes der en aktiv reservation for annoncen? (RV5, RV7)
     Task<bool> HasActiveForListingAsync(int listingId, CancellationToken cancellationToken = default);
 
+    // Er annoncen givet væk, dvs. har den en afhentet reservation? (MA5, MA6)
+    Task<bool> HasPickedUpForListingAsync(int listingId, CancellationToken cancellationToken = default);
+
     // Den aktive reservation for annoncen, eller null (RV14, RV15).
     Task<Reservation?> GetActiveForListingAsync(int listingId, CancellationToken cancellationToken = default);
 

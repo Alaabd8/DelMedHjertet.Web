@@ -22,6 +22,10 @@ public record ReserveListingResult(ReserveListingOutcome Outcome, int? Reservati
     public static readonly ReserveListingResult AlreadyReserved =
         new(ReserveListingOutcome.AlreadyReserved, null, "Annoncen er allerede reserveret.");
 
+    // MA6: også 409 (konflikt med annoncens tilstand), men med en besked, der siger hvorfor.
+    public static readonly ReserveListingResult GivenAway =
+        new(ReserveListingOutcome.AlreadyReserved, null, "Annoncen er givet væk.");
+
     public static ReserveListingResult NotAllowed(string error) =>
         new(ReserveListingOutcome.NotAllowed, null, error);
 }

@@ -52,6 +52,10 @@ public class ReservationRepository(DelMedHjertetDbContext db) : IReservationRepo
         db.Reservations.AnyAsync(reservation =>
             reservation.ListingId == listingId && reservation.Status == ReservationStatus.Active, cancellationToken);
 
+    public Task<bool> HasPickedUpForListingAsync(int listingId, CancellationToken cancellationToken = default) =>
+        db.Reservations.AnyAsync(reservation =>
+            reservation.ListingId == listingId && reservation.Status == ReservationStatus.PickedUp, cancellationToken);
+
     public Task<Reservation?> GetActiveForListingAsync(int listingId, CancellationToken cancellationToken = default) =>
         db.Reservations.FirstOrDefaultAsync(reservation =>
             reservation.ListingId == listingId && reservation.Status == ReservationStatus.Active, cancellationToken);
