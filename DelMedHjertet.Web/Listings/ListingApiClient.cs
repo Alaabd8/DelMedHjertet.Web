@@ -13,11 +13,13 @@ public class ListingApiClient(HttpClient client, ApiTokenIssuer tokens, ILogger<
     private const string GenericError = "Opslaget kunne ikke oprettes. Prøv igen senere.";
 
     // Listen kræver ikke login. Returnerer null, hvis API'et ikke svarer som forventet (GV11).
-    public async Task<ListingPage?> GetPageAsync(int page, CancellationToken cancellationToken = default)
+    // Typen vælger endpointet: annoncer eller forespørgsler. Typen sendes ikke som parameter (SL3).
+    public async Task<ListingPage?> GetPageAsync(ListingType type, int page, CancellationToken cancellationToken = default)
     {
         try
         {
-            using var response = await client.GetAsync($"api/listings?page={page}", cancellationToken);
+            var path = type == ListingType.Wanted ? "api/requests" : "api/listings";
+            using var response = await client.GetAsync($"{path}?page={page}", cancellationToken);
             if (response.StatusCode == HttpStatusCode.OK)
                 return await response.Content.ReadFromJsonAsync<ListingPage>(
                     new JsonSerializerOptions(JsonSerializerDefaults.Web), cancellationToken);
