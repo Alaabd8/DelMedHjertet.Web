@@ -1,27 +1,30 @@
 @page "/gives-vaek"
+@page "/soeges"
 
 @using DelMedHjertet.Application.Listings
+@using DelMedHjertet.Domain.Listings
 @using DelMedHjertet.Web.Listings
 
 @inject ListingApiClient ListingClient
+@inject NavigationManager Navigation
 
-<PageTitle>Ting der gives væk – DelMedHjertet</PageTitle>
+<PageTitle>@text.Heading – DelMedHjertet</PageTitle>
 
-<h1>Ting der gives væk</h1>
+<h1>@text.Heading</h1>
 
 @if (failed)
 {
-    <div class="alert alert-danger" role="alert">Annoncerne kunne ikke hentes lige nu. Prøv igen senere.</div>
+    <div class="alert alert-danger" role="alert">Opslagene kunne ikke hentes lige nu. Prøv igen senere.</div>
 }
 else if (result is { Listings.Count: 0, Page: 1 })
 {
-    <p>Der er ingen annoncer endnu.</p>
-    <a class="share-button share-button-green" href="/annoncer/opret">Opret annonce</a>
+    <p>@text.Empty</p>
+    <a class="share-button share-button-green" href="@text.CreatePath">@text.CreateLabel</a>
 }
 else if (result is { Listings.Count: 0 })
 {
-    <p>Der er ingen annoncer på denne side.</p>
-    <a class="share-button share-button-green" href="/gives-vaek">Til første side</a>
+    <p>Der er ingen opslag på denne side.</p>
+    <a class="share-button share-button-green" href="@text.ListPath">Til første side</a>
 }
 else if (result is not null)
 {
@@ -42,31 +45,45 @@ else if (result is not null)
     <nav class="listing-pager" aria-label="Sider">
         @if (result.HasPrevious)
         {
-            <a class="share-button share-button-orange" href="/gives-vaek?page=@(result.Page - 1)">Forrige</a>
+            <a class="share-button share-button-orange" href="@text.ListPath?page=@(result.Page - 1)">Forrige</a>
         }
         <span>Side @result.Page</span>
         @if (result.HasNext)
         {
-            <a class="share-button share-button-green" href="/gives-vaek?page=@(result.Page + 1)">Næste</a>
+            <a class="share-button share-button-green" href="@text.ListPath?page=@(result.Page + 1)">Næste</a>
         }
     </nav>
 }
 
 @code {
+    // Samme side til begge lister. Adressen bestemmer typen, ligesom endpointet gør i API'et (SL2, SL3).
+    private sealed record ListText(string Heading, string ListPath, string Empty, string CreatePath, string CreateLabel);
+
+    private static readonly ListText OfferText = new("Ting der gives væk", "/gives-vaek",
+        "Der er ingen annoncer endnu.", "/annoncer/opret", "Opret annonce");
+    private static readonly ListText WantedText = new("Det andre søger", "/soeges",
+        "Der er ingen forespørgsler endnu.", "/foresporgsler/opret", "Opret forespørgsel");
+
+    private ListText text = OfferText;
     private ListingPage? result;
     private bool failed;
 
     // Tekst, så "abc" giver side 1 i stedet for en fejl (GV6). API'et retter også 0 og negative tal.
     [SupplyParameterFromQuery(Name = "page")]
-    private string? PageText { get; set; }
+    private string? PageNumber { get; set; }
 
     [CascadingParameter]
     private HttpContext HttpContext { get; set; } = default!;
 
     protected override async Task OnInitializedAsync()
     {
-        var page = int.TryParse(PageText, out var parsed) ? parsed : 1;
-        result = await ListingClient.GetPageAsync(page, HttpContext.RequestAborted);
+        var type = Navigation.ToBaseRelativePath(Navigation.Uri).StartsWith("soeges", StringComparison.OrdinalIgnoreCase)
+            ? ListingType.Wanted
+            : ListingType.Offer;
+        text = type == ListingType.Wanted ? WantedText : OfferText;
+
+        var page = int.TryParse(PageNumber, out var parsed) ? parsed : 1;
+        result = await ListingClient.GetPageAsync(type, page, HttpContext.RequestAborted);
         failed = result is null;
     }
 }

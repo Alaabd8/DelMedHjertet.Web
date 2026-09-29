@@ -73,7 +73,7 @@ button, a, select { -webkit-tap-highlight-color: transparent; }
 .brand-motto { font-family: Georgia, serif; font-style: italic; font-size: 21px; font-weight: bold; }
 .icon-button { width: 44px; height: 44px; display: grid; place-items: center; border: none; border-radius: 50%; color: var(--ink); background: transparent; cursor: pointer; font-size: 34px; line-height: 1; }
 .icon-button:hover { background: #e7eddc; }
-.welcome-card, .step-card, .coming-soon { background: #fff; border: 1px solid var(--line); border-radius: 22px; box-shadow: 0 5px 18px #263e2010; }
+.welcome-card, .step-card { background: #fff; border: 1px solid var(--line); border-radius: 22px; box-shadow: 0 5px 18px #263e2010; }
 .welcome-card { position: relative; overflow: hidden; padding: 60px 40px 52px; text-align: center; }
 .welcome-card::before, .welcome-card::after { content: ""; position: absolute; width: 600px; height: 360px; border: 1px solid #eff4ef; border-radius: 48%; pointer-events: none; transform: rotate(-12deg); }
 .welcome-card::before { top: -290px; left: 15%; }
@@ -116,9 +116,6 @@ body:has(.menu-drawer[open]) { overflow: hidden; }
 .drawer-nav small { font-size: 11px; color: var(--muted); }
 .drawer-nav hr { border: 0; border-top: 1px solid var(--line); opacity: 1; margin: 15px 0; }
 .drawer-nav .menu-register { background: #dfead4; }
-.coming-soon { text-align: center; padding: 70px 24px; max-width: 800px; margin: 30px auto; }
-.coming-soon h1 { margin: 25px 0 16px; }
-.coming-soon p { color: var(--muted); margin-bottom: 28px; }
 .btn-primary { background: var(--green); border-color: var(--green); border-radius: 14px; }
 .btn-primary:hover { background: #206c3e; border-color: #206c3e; }
 .form-control { border-color: var(--line); border-radius: 12px; }

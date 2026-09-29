@@ -41,7 +41,7 @@ builder.Services.ConfigureApplicationCookie(options =>
 });
 
 // Rate limiting pr. IP-adresse i Web, fordi API'et kun ser Web-serverens IP:
-// login-forsøg højst 10 i minuttet (L5), listen "Gives væk" højst 60 i minuttet (GV9).
+// login-forsøg højst 10 i minuttet (L5), listerne "Gives væk" og "Søges" højst 60 i minuttet tilsammen (GV9, SL6).
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
@@ -66,9 +66,11 @@ builder.Services.AddRateLimiter(options =>
         return RateLimitPartition.GetNoLimiter("other");
     });
 
+    // Begge lister deler kvoten "list:{ip}", så man ikke kan fordoble ved at skifte mellem dem (SL6, beslutning 2).
     static bool IsListPage(HttpRequest request) =>
         HttpMethods.IsGet(request.Method)
-        && request.Path.StartsWithSegments("/gives-vaek", StringComparison.OrdinalIgnoreCase);
+        && (request.Path.StartsWithSegments("/gives-vaek", StringComparison.OrdinalIgnoreCase)
+            || request.Path.StartsWithSegments("/soeges", StringComparison.OrdinalIgnoreCase));
 
     static RateLimitPartition<string> FixedWindowPerMinute(string key, int limit) =>
         RateLimitPartition.GetFixedWindowLimiter(key, _ => new FixedWindowRateLimiterOptions

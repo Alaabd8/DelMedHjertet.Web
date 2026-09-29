@@ -9,32 +9,44 @@ namespace DelMedHjertet.API.Listings;
 
 [ApiController]
 [Route("api/listings")]
-[Authorize] // uden gyldigt token svarer API'et 401, før controlleren kører (A15). List og Get er undtaget med [AllowAnonymous]
+[Authorize] // uden gyldigt token svarer API'et 401, før controlleren kører (A15). listerne og Get er undtaget med [AllowAnonymous]
 public class ListingsController(
     CreateListingCommandHandler handler,
     GetListingQueryHandler getListing,
     ListActiveListingsQueryHandler listActive,
     ILogger<ListingsController> logger) : ControllerBase
 {
-    // Listen over aktive annoncer (Gives væk). Kun sidetallet kan vælges, antallet bestemmer serveren (GV4).
-    // page er tekst, så "abc" giver side 1 i stedet for en 400-fejl (GV6). Rate limiting pr. besøgende ligger i Web
-    // (beslutning 3). "public-read" er et loft for kald direkte til API'et (R1).
+    // Listen over aktive annoncer (Gives væk).
     [HttpGet]
     [AllowAnonymous]
     [EnableRateLimiting("public-read")]
-    public async Task<ActionResult<ListingPage>> List([FromQuery] string? page, CancellationToken cancellationToken)
+    public Task<ActionResult<ListingPage>> List([FromQuery] string? page, CancellationToken cancellationToken) =>
+        ListOfType(ListingType.Offer, page, cancellationToken); // F6
+
+    // Listen over aktive forespørgsler (Søges). Samme regler og samme loft som listen over annoncer (SL5).
+    [HttpGet("/api/requests")]
+    [AllowAnonymous]
+    [EnableRateLimiting("public-read")]
+    public Task<ActionResult<ListingPage>> ListRequests([FromQuery] string? page, CancellationToken cancellationToken) =>
+        ListOfType(ListingType.Wanted, page, cancellationToken); // SL2
+
+    // Typen bestemmes af adressen, aldrig af klienten, så fx ?type=1 har ingen virkning (SL3).
+    // Kun sidetallet kan vælges, antallet bestemmer serveren (GV4). page er tekst, så "abc" giver side 1 (GV6).
+    // Rate limiting pr. besøgende ligger i Web. "public-read" er et loft for kald direkte til API'et (R1).
+    private async Task<ActionResult<ListingPage>> ListOfType(ListingType type, string? page,
+        CancellationToken cancellationToken)
     {
         var pageNumber = int.TryParse(page, out var parsed) ? parsed : 1;
         try
         {
-            return Ok(await listActive.HandleAsync(ListingType.Offer, pageNumber, cancellationToken)); // F6
+            return Ok(await listActive.HandleAsync(type, pageNumber, cancellationToken));
         }
         catch (Exception exception)
         {
-            logger.LogError(exception, "Listing page {Page} failed unexpectedly.", pageNumber);
+            logger.LogError(exception, "Listing page {Page} of {Type} failed unexpectedly.", pageNumber, type);
             return Problem(
                 statusCode: StatusCodes.Status500InternalServerError,
-                title: "Annoncerne kunne ikke hentes");
+                title: "Opslagene kunne ikke hentes");
         }
     }
 
