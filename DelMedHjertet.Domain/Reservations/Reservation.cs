@@ -9,6 +9,8 @@ public class Reservation : EntityBase
     public int ReservedById { get; private set; }
     public DateTime CreatedAtUtc { get; private set; }
     public ReservationStatus Status { get; private set; }
+    public DateTime? CancelledAtUtc { get; private set; } // tom, så længe reservationen er aktiv
+    public CancelledBy? CancelledBy { get; private set; }
 
     private Reservation() { } // EF Core
 
@@ -37,5 +39,22 @@ public class Reservation : EntityBase
             CreatedAtUtc = nowUtc,
             Status = ReservationStatus.Active
         };
+    }
+
+    // Kun den, der reserverede, og ejeren af annoncen må annullere (AR2, AR3, AR4). Reservationen slettes ikke, den
+    // får status Cancelled med tid og rolle, så historikken bevares (AR6).
+    public void Cancel(int userId, int listingOwnerId, DateTime nowUtc)
+    {
+        if (Status != ReservationStatus.Active)
+            throw new InvalidOperationException("Reservationen er ikke aktiv.");
+        if (nowUtc.Kind != DateTimeKind.Utc)
+            throw new ArgumentException("Tidspunktet skal være i UTC.", nameof(nowUtc));
+
+        CancelledBy = userId == ReservedById ? Reservations.CancelledBy.Reserver
+            : userId == listingOwnerId ? Reservations.CancelledBy.Owner
+            : throw new ArgumentException("Du kan ikke annullere denne reservation.", nameof(userId));
+
+        Status = ReservationStatus.Cancelled;
+        CancelledAtUtc = nowUtc;
     }
 }

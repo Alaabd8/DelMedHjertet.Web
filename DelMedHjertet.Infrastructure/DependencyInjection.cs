@@ -72,6 +72,7 @@ public static class DependencyInjection
         services.TryAddScoped<IReservationRepository, ReservationRepository>();
         services.AddScoped<ReserveListingCommandHandler>();
         services.AddScoped<GetReservationQueryHandler>();
+        services.AddScoped<CancelReservationCommandHandler>();
         return services;
     }
 }

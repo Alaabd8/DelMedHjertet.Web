@@ -37,6 +37,7 @@ public class GetReservationTests
         Assert.Equal("Alaa", details.ReservedByName);
         Assert.Equal(Now, details.CreatedAtUtc);
         Assert.False(details.IsMine);
+        Assert.True(details.IsOwner); // AR12: ejeren får knappen "Frigiv annoncen"
     }
 
     [Fact]
@@ -46,6 +47,7 @@ public class GetReservationTests
 
         Assert.NotNull(details);
         Assert.True(details.IsMine);
+        Assert.False(details.IsOwner);
     }
 
     [Theory]
@@ -72,7 +74,7 @@ public class GetReservationTests
         var names = typeof(ReservationDetails).GetProperties()
             .Select(property => property.Name)
             .Order(StringComparer.Ordinal);
-        Assert.Equal(new[] { "CreatedAtUtc", "IsMine", "ReservedByName" }, names);
+        Assert.Equal(new[] { "CreatedAtUtc", "IsMine", "IsOwner", "ReservedByName" }, names);
     }
 
     private class FakeUsers(params User[] stored) : IUserRepository

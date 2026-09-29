@@ -55,6 +55,15 @@ else if (lookup.Listing is { } listing)
             <div class="alert alert-danger" role="alert">@reservation.Error</div>
         }
 
+        @if (cancellation is { Succeeded: true })
+        {
+            <div class="alert alert-success" role="status">Reservationen er annulleret.</div> @* AR12 *@
+        }
+        else if (cancellation is not null)
+        {
+            <div class="alert alert-warning" role="status">@cancellation.Error</div> @* AR8 *@
+        }
+
         @if (listing.Type == ListingType.Offer)
         {
             @if (IsLoggedIn)
@@ -67,6 +76,21 @@ else if (lookup.Listing is { } listing)
                     @if (!listing.IsReserved)
                     {
                         <button type="submit" class="share-button share-button-green">Reservér</button>
+                    }
+                </form>
+
+                @* Annullér (AR2, AR3). Samme lærdom som W9: formularen tegnes altid for indloggede, så et dobbeltklik
+                   efter annullering når frem og får en venlig besked (AR8). Knappen vises kun for den, der
+                   reserverede, og ejeren. Serveren tjekker det igen (AR4). *@
+                <form method="post" @onsubmit="Cancel" @formname="cancel-reservation">
+                    <AntiforgeryToken />
+                    @if (reservedBy is { IsMine: true })
+                    {
+                        <button type="submit" class="share-button share-button-orange">Annullér min reservation</button>
+                    }
+                    else if (reservedBy is { IsOwner: true })
+                    {
+                        <button type="submit" class="share-button share-button-orange">Frigiv annoncen</button>
                     }
                 </form>
             }
@@ -90,6 +114,7 @@ else if (lookup.Failed)
     private ListingLookup? lookup;
     private ReserveListingResult? reservation;
     private ReservationDetails? reservedBy;
+    private CancelReservationResult? cancellation;
 
     [Parameter]
     public int Id { get; set; }
@@ -132,6 +157,22 @@ else if (lookup.Failed)
         reservation = await ReservationClient.ReserveAsync(identityUserId, Id, HttpContext.RequestAborted);
 
         // Hent igen, så mærket "Reserveret" og "Du har reserveret denne annonce" vises, og knappen forsvinder.
+        await LoadAsync();
+    }
+
+    private async Task Cancel()
+    {
+        // Den, der annullerer, kommer fra login-cookien, ikke fra formularen.
+        var identityUserId = IdentityUserId;
+        if (string.IsNullOrWhiteSpace(identityUserId))
+        {
+            cancellation = new CancelReservationResult(CancelReservationOutcome.NotFound, null, "Du skal logge ind igen.");
+            return;
+        }
+
+        cancellation = await ReservationClient.CancelAsync(identityUserId, Id, HttpContext.RequestAborted);
+
+        // Hent igen, så "Reserveret" forsvinder, og knappen "Reservér" kommer tilbage (AR5).
         await LoadAsync();
     }
 }

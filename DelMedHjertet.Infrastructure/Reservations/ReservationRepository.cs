@@ -30,7 +30,16 @@ public class ReservationRepository(DelMedHjertetDbContext db) : IReservationRepo
     public async Task UpdateAsync(Reservation reservation, CancellationToken cancellationToken = default)
     {
         db.Reservations.Update(reservation);
-        await db.SaveChangesAsync(cancellationToken);
+        try
+        {
+            await db.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateConcurrencyException exception)
+        {
+            // Ingen række matchede den gamle status: en anden har ændret reservationen i mellemtiden (X1).
+            db.Entry(reservation).State = EntityState.Detached;
+            throw new ReservationChangedException(exception);
+        }
     }
 
     public async Task DeleteAsync(Reservation reservation, CancellationToken cancellationToken = default)
