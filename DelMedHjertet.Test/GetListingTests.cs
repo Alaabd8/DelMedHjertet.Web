@@ -12,7 +12,7 @@ public class GetListingTests
 
     private readonly FakeUsers users = new(new User("identity-alaa", "Alaa") { Id = 7 });
     private readonly FakeListings listings = new(
-        new Listing(7, "Sofa", "Grå sofa", ListingCategory.Furniture, "Odense", Now) { Id = 42 });
+        new Listing(7, ListingType.Offer, "Sofa", "Grå sofa", ListingCategory.Furniture, "Odense", Now) { Id = 42 });
 
     private GetListingQueryHandler Handler() => new(listings, users);
 
@@ -23,6 +23,7 @@ public class GetListingTests
 
         Assert.NotNull(details);
         Assert.Equal(42, details.Id);
+        Assert.Equal(ListingType.Offer, details.Type); // F5
         Assert.Equal("Sofa", details.Title);
         Assert.Equal("Grå sofa", details.Description);
         Assert.Equal(ListingCategory.Furniture, details.Category);
@@ -58,7 +59,7 @@ public class GetListingTests
             .Select(property => property.Name)
             .Order(StringComparer.Ordinal);
         Assert.Equal(
-            new[] { "Category", "City", "CreatedAtUtc", "Description", "Id", "OwnerName", "Title" },
+            new[] { "Category", "City", "CreatedAtUtc", "Description", "Id", "OwnerName", "Title", "Type" },
             names);
     }
 
@@ -72,7 +73,7 @@ public class GetListingTests
             return Task.FromResult(id == listing.Id ? listing : null);
         }
 
-        public Task<IReadOnlyList<Listing>> GetActivePageAsync(int skip, int take,
+        public Task<IReadOnlyList<Listing>> GetActivePageAsync(ListingType type, int skip, int take,
             CancellationToken cancellationToken = default) => throw new NotSupportedException();
         public Task AddAsync(Listing listing, CancellationToken cancellationToken = default) =>
             throw new NotSupportedException();

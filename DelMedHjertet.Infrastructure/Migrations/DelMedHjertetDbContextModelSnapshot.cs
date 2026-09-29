@@ -57,11 +57,14 @@ namespace DelMedHjertet.Infrastructure.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
+                    b.Property<int>("Type")
+                        .HasColumnType("int");
+
                     b.HasKey("Id");
 
                     b.HasIndex("OwnerId");
 
-                    b.HasIndex("Status", "CreatedAtUtc");
+                    b.HasIndex("Type", "Status", "CreatedAtUtc");
 
                     b.ToTable("Listings", (string)null);
                 });

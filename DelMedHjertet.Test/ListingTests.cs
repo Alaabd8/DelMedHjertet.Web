@@ -9,12 +9,29 @@ public class ListingTests
 
     private static Listing Create(
         int ownerId = 1,
+        ListingType type = ListingType.Offer,
         string title = "Sofa",
         string? description = "Grå sofa, god stand",
         ListingCategory category = ListingCategory.Furniture,
         string city = "Odense",
         DateTime? createdAtUtc = null) =>
-        new(ownerId, title, description, category, city, createdAtUtc ?? Now);
+        new(ownerId, type, title, description, category, city, createdAtUtc ?? Now);
+
+    [Theory]
+    [InlineData(ListingType.Offer)]
+    [InlineData(ListingType.Wanted)]
+    public void KeepsTheType(ListingType type) => Assert.Equal(type, Create(type: type).Type);
+
+    [Theory]
+    [InlineData(0)]  // ikke sat
+    [InlineData(99)] // fx sendt med Postman
+    public void RejectsUnknownType(int type) =>
+        Assert.Throws<ArgumentException>(() => Create(type: (ListingType)type));
+
+    [Fact]
+    public void TypeCannotBeChangedFromOutside() =>
+        // F3: ingen offentlig setter. Kun konstruktøren (og EF Core) kan sætte typen.
+        Assert.False(typeof(Listing).GetProperty(nameof(Listing.Type))!.SetMethod!.IsPublic);
 
     [Fact]
     public void NewListingIsActiveWithOwnerAndTime()

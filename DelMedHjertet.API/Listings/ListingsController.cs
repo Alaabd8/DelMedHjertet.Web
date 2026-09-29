@@ -1,4 +1,5 @@
 using DelMedHjertet.Application.Listings;
+using DelMedHjertet.Domain.Listings;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
@@ -26,7 +27,7 @@ public class ListingsController(
         var pageNumber = int.TryParse(page, out var parsed) ? parsed : 1;
         try
         {
-            return Ok(await listActive.HandleAsync(pageNumber, cancellationToken));
+            return Ok(await listActive.HandleAsync(ListingType.Offer, pageNumber, cancellationToken)); // F6
         }
         catch (Exception exception)
         {
@@ -57,11 +58,26 @@ public class ListingsController(
         }
     }
 
+    // Opret annonce (gives væk).
     [HttpPost]
     [EnableRateLimiting("create-listing")]
     [RequestSizeLimit(32768)]
-    public async Task<ActionResult<CreateListingResult>> Create(
-        CreateListingCommand command, CancellationToken cancellationToken)
+    public Task<ActionResult<CreateListingResult>> Create(
+        CreateListingCommand command, CancellationToken cancellationToken) =>
+        CreateOfType(ListingType.Offer, command, cancellationToken);
+
+    // Opret forespørgsel (søges). Egen adresse, men samme regler, samme token og samme kvote på 10 i timen (F7):
+    // begge bruger politikken "create-listing", så de deler grænsen pr. bruger.
+    [HttpPost("/api/requests")]
+    [EnableRateLimiting("create-listing")]
+    [RequestSizeLimit(32768)]
+    public Task<ActionResult<CreateListingResult>> CreateRequest(
+        CreateListingCommand command, CancellationToken cancellationToken) =>
+        CreateOfType(ListingType.Wanted, command, cancellationToken);
+
+    // Typen bestemmes af adressen, der blev kaldt, aldrig af det, klienten sender (F2).
+    private async Task<ActionResult<CreateListingResult>> CreateOfType(
+        ListingType type, CreateListingCommand command, CancellationToken cancellationToken)
     {
         // Ejeren læses kun fra det signerede token, aldrig fra forespørgslen (A2).
         var identityUserId = User.FindFirst(JwtRegisteredClaimNames.Sub)?.Value;
@@ -70,22 +86,22 @@ public class ListingsController(
 
         try
         {
-            var result = await handler.HandleAsync(identityUserId, command, cancellationToken);
+            var result = await handler.HandleAsync(identityUserId, type, command, cancellationToken);
             if (!result.Succeeded)
                 return BadRequest(result);
 
-            // Kun ID'er i loggen, aldrig tekst, navn, e-mail eller token (A13).
-            logger.LogInformation("Listing {ListingId} created by user {IdentityUserId}.",
-                result.ListingId, identityUserId);
+            // Kun ID'er og type i loggen, aldrig tekst, navn, e-mail eller token (A13).
+            logger.LogInformation("Listing {ListingId} ({Type}) created by user {IdentityUserId}.",
+                result.ListingId, type, identityUserId);
             return StatusCode(StatusCodes.Status201Created, result);
         }
         catch (Exception exception)
         {
-            logger.LogError(exception, "Creating listing failed unexpectedly for user {IdentityUserId}.",
-                identityUserId);
+            logger.LogError(exception, "Creating {Type} failed unexpectedly for user {IdentityUserId}.",
+                type, identityUserId);
             return Problem(
                 statusCode: StatusCodes.Status500InternalServerError,
-                title: "Annoncen kunne ikke oprettes");
+                title: "Opslaget kunne ikke oprettes");
         }
     }
 }

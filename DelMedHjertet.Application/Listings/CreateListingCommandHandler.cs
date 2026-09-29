@@ -6,8 +6,9 @@ namespace DelMedHjertet.Application.Listings;
 public class CreateListingCommandHandler(IUserRepository users, IListingRepository listings, TimeProvider time)
 {
     // identityUserId kommer fra login (tokenet), aldrig fra kommandoen (A2).
-    public async Task<CreateListingResult> HandleAsync(string identityUserId, CreateListingCommand command,
-        CancellationToken cancellationToken = default)
+    // type kommer fra det endpoint, der kalder (annonce eller forespørgsel), aldrig fra kommandoen (F2).
+    public async Task<CreateListingResult> HandleAsync(string identityUserId, ListingType type,
+        CreateListingCommand command, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(command);
 
@@ -21,7 +22,7 @@ public class CreateListingCommandHandler(IUserRepository users, IListingReposito
         if (owner is null)
             return CreateListingResult.Failure("Din profil blev ikke fundet. Log ind igen.");
 
-        var listing = new Listing(owner.Id, command.Title, command.Description, command.Category, command.City,
+        var listing = new Listing(owner.Id, type, command.Title, command.Description, command.Category, command.City,
             time.GetUtcNow().UtcDateTime);
         await listings.AddAsync(listing, cancellationToken);
         return new CreateListingResult(listing.Id, []);

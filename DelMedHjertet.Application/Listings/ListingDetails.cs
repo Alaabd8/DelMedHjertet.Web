@@ -5,6 +5,7 @@ namespace DelMedHjertet.Application.Listings;
 // Kun det, siden må vise. Ejerens ID, IdentityUserId og e-mail er her med vilje ikke (S2).
 public record ListingDetails(
     int Id,
+    ListingType Type, // gives væk eller søges (F5)
     string Title,
     string Description,
     ListingCategory Category,

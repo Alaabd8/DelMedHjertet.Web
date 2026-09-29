@@ -19,7 +19,7 @@ public class GetListingQueryHandler(IListingRepository listings, IUserRepository
         if (owner is null)
             return null;
 
-        return new ListingDetails(listing.Id, listing.Title, listing.Description, listing.Category,
+        return new ListingDetails(listing.Id, listing.Type, listing.Title, listing.Description, listing.Category,
             listing.City, listing.CreatedAtUtc, owner.Name);
     }
 }

@@ -12,11 +12,11 @@ public class ListingRepository(DelMedHjertetDbContext db) : IListingRepository
 
     // Kun aktive, nyeste først (GV2, GV7). Id som anden sortering, så rækkefølgen er fast ved samme tidspunkt.
     // AsNoTracking: listen læses kun, så EF skal ikke holde styr på ændringer.
-    public async Task<IReadOnlyList<Listing>> GetActivePageAsync(int skip, int take,
+    public async Task<IReadOnlyList<Listing>> GetActivePageAsync(ListingType type, int skip, int take,
         CancellationToken cancellationToken = default) =>
         await db.Listings
             .AsNoTracking()
-            .Where(listing => listing.Status == ListingStatus.Active)
+            .Where(listing => listing.Type == type && listing.Status == ListingStatus.Active)
             .OrderByDescending(listing => listing.CreatedAtUtc)
             .ThenByDescending(listing => listing.Id)
             .Skip(skip)
