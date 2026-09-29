@@ -1,4 +1,6 @@
 using DelMedHjertet.Application.Listings;
+using DelMedHjertet.Application.Reservations;
+using DelMedHjertet.Infrastructure.Reservations;
 using DelMedHjertet.Application.Users;
 using DelMedHjertet.Infrastructure.Listings;
 using DelMedHjertet.Infrastructure.Users;
@@ -56,7 +58,20 @@ public static class DependencyInjection
         services.AddScoped<IListingRepository, ListingRepository>();
         services.AddScoped<CreateListingCommandHandler>();
         services.AddScoped<GetListingQueryHandler>();
+        // GetListingQueryHandler viser, om en annonce er reserveret (RV7), så den skal kunne få repositoryet,
+        // også hvis AddReservationInfrastructure ikke er kaldt. TryAdd registrerer det kun én gang.
+        services.TryAddScoped<IReservationRepository, ReservationRepository>();
         services.AddScoped<ListActiveListingsQueryHandler>();
+        return services;
+    }
+
+    // Kun det, Reservér annonce bruger. Kræver, at AddRegistrationInfrastructure har registreret databasen.
+    public static IServiceCollection AddReservationInfrastructure(this IServiceCollection services)
+    {
+        services.TryAddSingleton(TimeProvider.System);
+        services.TryAddScoped<IReservationRepository, ReservationRepository>();
+        services.AddScoped<ReserveListingCommandHandler>();
+        services.AddScoped<GetReservationQueryHandler>();
         return services;
     }
 }

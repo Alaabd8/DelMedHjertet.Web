@@ -40,6 +40,7 @@ builder.Services.AddRegistrationInfrastructure(
     ?? throw new InvalidOperationException("DefaultConnection mangler."),
     builder.Configuration.GetValue("Identity:RequireConfirmedAccount", true));
 builder.Services.AddListingInfrastructure();
+builder.Services.AddReservationInfrastructure();
 
 builder.Services.AddRateLimiter(options =>
 {
@@ -58,6 +59,17 @@ builder.Services.AddRateLimiter(options =>
             _ => new FixedWindowRateLimiterOptions
             {
                 PermitLimit = 10,
+                Window = TimeSpan.FromHours(1),
+                QueueLimit = 0,
+                AutoReplenishment = true
+            }));
+    // RV9: højst 20 reservationsforsøg i timen pr. bruger (også mislykkede tæller). Brugeren kendes fra tokenets "sub".
+    options.AddPolicy("reserve", context =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            context.User.FindFirst(JwtRegisteredClaimNames.Sub)?.Value ?? "anonymous",
+            _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 20,
                 Window = TimeSpan.FromHours(1),
                 QueueLimit = 0,
                 AutoReplenishment = true

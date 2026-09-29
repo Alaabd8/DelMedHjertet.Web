@@ -1,0 +1,64 @@
+using DelMedHjertet.Domain.Listings;
+using DelMedHjertet.Domain.Reservations;
+using Xunit;
+
+namespace DelMedHjertet.Test;
+
+public class ReservationTests
+{
+    private static readonly DateTime Now = new(2026, 9, 29, 10, 0, 0, DateTimeKind.Utc);
+    private const int OwnerId = 7;
+    private const int OtherUserId = 8;
+
+    private static Listing Listing(ListingType type = ListingType.Offer, int id = 42) =>
+        new(OwnerId, type, "Sofa", "", ListingCategory.Furniture, "Odense", Now) { Id = id };
+
+    [Fact]
+    public void NewReservationIsActiveWithListingUserAndTime()
+    {
+        var reservation = Reservation.Create(Listing(), OtherUserId, Now);
+
+        Assert.Equal(42, reservation.ListingId);
+        Assert.Equal(OtherUserId, reservation.ReservedById);
+        Assert.Equal(Now, reservation.CreatedAtUtc);
+        Assert.Equal(ReservationStatus.Active, reservation.Status);
+    }
+
+    [Fact]
+    public void CannotReserveOwnListing() => // RV4
+        Assert.Throws<ArgumentException>(() => Reservation.Create(Listing(), OwnerId, Now));
+
+    [Fact]
+    public void CannotReserveARequest() => // RV3
+        Assert.Throws<ArgumentException>(() => Reservation.Create(Listing(ListingType.Wanted), OtherUserId, Now));
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-1)]
+    public void RejectsInvalidUser(int userId) =>
+        Assert.Throws<ArgumentException>(() => Reservation.Create(Listing(), userId, Now));
+
+    [Fact]
+    public void RejectsListingThatIsNotSaved() =>
+        Assert.Throws<ArgumentException>(() => Reservation.Create(Listing(id: 0), OtherUserId, Now));
+
+    [Fact]
+    public void RejectsMissingListing() =>
+        Assert.Throws<ArgumentNullException>(() => Reservation.Create(null!, OtherUserId, Now));
+
+    [Fact]
+    public void RejectsTimeThatIsNotUtc() =>
+        Assert.Throws<ArgumentException>(() =>
+            Reservation.Create(Listing(), OtherUserId, new DateTime(2026, 9, 29, 10, 0, 0)));
+
+    [Fact]
+    public void CanOnlyBeCreatedThroughCreate()
+    {
+        // Ingen offentlig konstruktør og ingen offentlige settere. Så kan reglerne ikke omgås.
+        Assert.Empty(typeof(Reservation).GetConstructors());
+        Assert.All(
+            new[] { nameof(Reservation.ListingId), nameof(Reservation.ReservedById),
+                    nameof(Reservation.CreatedAtUtc), nameof(Reservation.Status) },
+            name => Assert.False(typeof(Reservation).GetProperty(name)!.SetMethod!.IsPublic));
+    }
+}

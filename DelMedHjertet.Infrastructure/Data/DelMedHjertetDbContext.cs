@@ -1,6 +1,8 @@
 using DelMedHjertet.Infrastructure.Listings;
+using DelMedHjertet.Infrastructure.Reservations;
 using DelMedHjertet.Infrastructure.Users;
 using DelMedHjertet.Domain.Listings;
+using DelMedHjertet.Domain.Reservations;
 using DelMedHjertet.Domain.Users;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
@@ -16,6 +18,7 @@ public class DelMedHjertetDbContext : IdentityDbContext<ApplicationUser>
 
     public DbSet<User> UserProfiles => Set<User>();
     public DbSet<Listing> Listings => Set<Listing>();
+    public DbSet<Reservation> Reservations => Set<Reservation>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -24,5 +27,6 @@ public class DelMedHjertetDbContext : IdentityDbContext<ApplicationUser>
             .HasDatabaseName("EmailIndex").IsUnique().HasFilter("[NormalizedEmail] IS NOT NULL");
         builder.ApplyConfiguration(new UserConfiguration());
         builder.ApplyConfiguration(new ListingConfiguration());
+        builder.ApplyConfiguration(new ReservationConfiguration());
     }
 }

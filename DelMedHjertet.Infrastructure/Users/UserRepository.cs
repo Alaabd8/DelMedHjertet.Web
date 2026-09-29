@@ -31,6 +31,13 @@ public class UserRepository(DelMedHjertetDbContext db) : IUserRepository
         var account = await db.Users.FirstOrDefaultAsync(
             account => account.Id == user.IdentityUserId, cancellationToken);
 
+        // Brugerens egne reservationer skal væk først, fordi fremmednøglen ikke kan have cascade
+        // (se ReservationConfiguration). Reservationer på brugerens annoncer slettes af cascade fra annoncen.
+        var ownReservations = await db.Reservations
+            .Where(reservation => reservation.ReservedById == user.Id)
+            .ToListAsync(cancellationToken);
+        db.Reservations.RemoveRange(ownReservations);
+
         db.UserProfiles.Remove(user);
         if (account is not null)
             db.Users.Remove(account);

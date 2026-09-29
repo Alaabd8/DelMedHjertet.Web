@@ -153,3 +153,6 @@ body:has(.menu-drawer[open]) { overflow: hidden; }
 .listing-card:hover { border-color: var(--green); }
 .listing-card-title { font-family: Georgia, serif; font-weight: 700; font-size: 19px; overflow-wrap: anywhere; }
 .listing-pager { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+
+/* Reservér annonce */
+.reserved-badge { background: #f4e2c4; color: #6b3f0a; margin-left: 6px; }
