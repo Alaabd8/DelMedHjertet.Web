@@ -1,9 +1,13 @@
+using DelMedHjertet.Application.Reservations;
 using DelMedHjertet.Application.Users;
 using DelMedHjertet.Domain.Listings;
 
 namespace DelMedHjertet.Application.Listings;
 
-public class GetListingQueryHandler(IListingRepository listings, IUserRepository users)
+public class GetListingQueryHandler(
+    IListingRepository listings,
+    IUserRepository users,
+    IReservationRepository reservations)
 {
     // Returnerer null, hvis annoncen ikke må vises. Kalderen skelner ikke mellem årsagerne (S3, S4, S5).
     public async Task<ListingDetails?> HandleAsync(int id, CancellationToken cancellationToken = default)
@@ -20,6 +24,7 @@ public class GetListingQueryHandler(IListingRepository listings, IUserRepository
             return null;
 
         return new ListingDetails(listing.Id, listing.Type, listing.Title, listing.Description, listing.Category,
-            listing.City, listing.CreatedAtUtc, owner.Name);
+            listing.City, listing.CreatedAtUtc, owner.Name,
+            await reservations.HasActiveForListingAsync(listing.Id, cancellationToken));
     }
 }

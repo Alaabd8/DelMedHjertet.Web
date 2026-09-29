@@ -69,6 +69,38 @@ namespace DelMedHjertet.Infrastructure.Migrations
                     b.ToTable("Listings", (string)null);
                 });
 
+            modelBuilder.Entity("DelMedHjertet.Domain.Reservations.Reservation", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("ListingId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("ReservedById")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ListingId")
+                        .IsUnique()
+                        .HasDatabaseName("IX_Reservations_ListingId_Active")
+                        .HasFilter("[Status] = 1");
+
+                    b.HasIndex("ReservedById", "Status");
+
+                    b.ToTable("Reservations", (string)null);
+                });
+
             modelBuilder.Entity("DelMedHjertet.Domain.Users.User", b =>
                 {
                     b.Property<int>("Id")
@@ -323,6 +355,21 @@ namespace DelMedHjertet.Infrastructure.Migrations
                         .WithMany()
                         .HasForeignKey("OwnerId")
                         .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("DelMedHjertet.Domain.Reservations.Reservation", b =>
+                {
+                    b.HasOne("DelMedHjertet.Domain.Listings.Listing", null)
+                        .WithMany()
+                        .HasForeignKey("ListingId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("DelMedHjertet.Domain.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("ReservedById")
+                        .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired();
                 });
 

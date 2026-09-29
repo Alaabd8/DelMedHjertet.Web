@@ -2,6 +2,7 @@ using DelMedHjertet.Infrastructure;
 using DelMedHjertet.Infrastructure.ApiTokens;
 using DelMedHjertet.Web.ApiTokens;
 using DelMedHjertet.Web.Listings;
+using DelMedHjertet.Web.Reservations;
 using DelMedHjertet.Web.Users;
 using DelMedHjertet.Web.Components;
 using DelMedHjertet.Web.Components.Account;
@@ -93,6 +94,7 @@ builder.Services.AddHttpClient<RegistrationApiClient>(client => client.BaseAddre
 var apiTokenKey = ApiTokenSettings.SigningKeyBytes(builder.Configuration[ApiTokenSettings.SigningKeyConfigName]);
 builder.Services.AddSingleton(new ApiTokenIssuer(apiTokenKey, TimeProvider.System));
 builder.Services.AddHttpClient<ListingApiClient>(client => client.BaseAddress = apiBaseUrl);
+builder.Services.AddHttpClient<ReservationApiClient>(client => client.BaseAddress = apiBaseUrl);
 
 builder.Services.AddSingleton<IEmailSender<ApplicationUser>, IdentityNoOpEmailSender>();
 

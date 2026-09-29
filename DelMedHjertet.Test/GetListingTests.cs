@@ -1,6 +1,8 @@
 using DelMedHjertet.Application.Listings;
+using DelMedHjertet.Application.Reservations;
 using DelMedHjertet.Application.Users;
 using DelMedHjertet.Domain.Listings;
+using DelMedHjertet.Domain.Reservations;
 using DelMedHjertet.Domain.Users;
 using Xunit;
 
@@ -14,7 +16,7 @@ public class GetListingTests
     private readonly FakeListings listings = new(
         new Listing(7, ListingType.Offer, "Sofa", "Grå sofa", ListingCategory.Furniture, "Odense", Now) { Id = 42 });
 
-    private GetListingQueryHandler Handler() => new(listings, users);
+    private GetListingQueryHandler Handler(bool reserved = false) => new(listings, users, new FakeReservations(reserved));
 
     [Fact]
     public async Task ReturnsDetailsWithOwnerName()
@@ -47,7 +49,7 @@ public class GetListingTests
     [Fact]
     public async Task ListingWithoutOwnerIsNotFound()
     {
-        var handler = new GetListingQueryHandler(listings, new FakeUsers(null));
+        var handler = new GetListingQueryHandler(listings, new FakeUsers(null), new FakeReservations(false));
         Assert.Null(await handler.HandleAsync(42));
     }
 
@@ -59,8 +61,39 @@ public class GetListingTests
             .Select(property => property.Name)
             .Order(StringComparer.Ordinal);
         Assert.Equal(
-            new[] { "Category", "City", "CreatedAtUtc", "Description", "Id", "OwnerName", "Title", "Type" },
+            new[] { "Category", "City", "CreatedAtUtc", "Description", "Id", "IsReserved", "OwnerName", "Title", "Type" },
             names);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ShowsWhetherTheListingIsReserved(bool reserved)
+    {
+        // RV7: en reserveret annonce kan stadig ses, men med "Reserveret".
+        var details = await Handler(reserved).HandleAsync(42);
+
+        Assert.NotNull(details);
+        Assert.Equal(reserved, details.IsReserved);
+    }
+
+    private class FakeReservations(bool hasActive) : IReservationRepository
+    {
+        public Task<bool> HasActiveForListingAsync(int listingId, CancellationToken cancellationToken = default) =>
+            Task.FromResult(hasActive);
+
+        public Task<int> CountActiveByUserAsync(int userId, CancellationToken cancellationToken = default) =>
+            throw new NotSupportedException();
+        public Task<Reservation?> GetActiveForListingAsync(int listingId, CancellationToken cancellationToken = default) =>
+            throw new NotSupportedException();
+        public Task<Reservation?> GetByIdAsync(int id, CancellationToken cancellationToken = default) =>
+            throw new NotSupportedException();
+        public Task AddAsync(Reservation reservation, CancellationToken cancellationToken = default) =>
+            throw new NotSupportedException();
+        public Task UpdateAsync(Reservation reservation, CancellationToken cancellationToken = default) =>
+            throw new NotSupportedException();
+        public Task DeleteAsync(Reservation reservation, CancellationToken cancellationToken = default) =>
+            throw new NotSupportedException();
     }
 
     private class FakeListings(Listing listing) : IListingRepository

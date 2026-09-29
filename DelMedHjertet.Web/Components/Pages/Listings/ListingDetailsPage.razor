@@ -1,9 +1,14 @@
 @page "/annoncer/{Id:int}"
 
+@using System.Security.Claims
 @using DelMedHjertet.Application.Listings
+@using DelMedHjertet.Application.Reservations
+@using DelMedHjertet.Domain.Listings
 @using DelMedHjertet.Web.Listings
+@using DelMedHjertet.Web.Reservations
 
 @inject ListingApiClient ListingClient
+@inject ReservationApiClient ReservationClient
 @inject NavigationManager Navigation
 
 @if (lookup is null)
@@ -17,6 +22,10 @@ else if (lookup.Listing is { } listing)
     @* Al brugerens tekst vises som tekst. Aldrig MarkupString (S6). *@
     <article class="listing-details">
         <span class="welcome-badge">@ListingTypeText.Danish(listing.Type)</span> @* F5 *@
+        @if (listing.IsReserved)
+        {
+            <span class="welcome-badge reserved-badge">Reserveret</span> @* RV7 *@
+        }
         <h1>@listing.Title</h1>
         <p class="listing-meta">
             @ListingCategoryText.Danish(listing.Category) · @listing.City · @ListingDateText.Danish(listing.CreatedAtUtc)
@@ -26,6 +35,47 @@ else if (lookup.Listing is { } listing)
             <p class="listing-description">@listing.Description</p>
         }
         <p class="listing-owner">Oprettet af @listing.OwnerName</p>
+
+        @* Kun ejeren og den, der reserverede, får reservedBy fra API'et (RV15, RV16). Alle andre ser kun mærket. *@
+        @if (reservedBy is { IsMine: true })
+        {
+            <div class="alert alert-success" role="status">
+                Du har reserveret denne annonce (@ListingDateText.Danish(reservedBy.CreatedAtUtc)).
+            </div>
+        }
+        else if (reservedBy is not null)
+        {
+            <div class="alert alert-info" role="status">
+                Reserveret af <strong>@reservedBy.ReservedByName</strong> den @ListingDateText.Danish(reservedBy.CreatedAtUtc).
+            </div>
+        }
+
+        @if (reservation is { Succeeded: false })
+        {
+            <div class="alert alert-danger" role="alert">@reservation.Error</div>
+        }
+
+        @if (listing.Type == ListingType.Offer)
+        {
+            @if (IsLoggedIn)
+            {
+                @* Almindelig formular med antiforgery-token (RV11). Serveren afgør, om man må (fx ikke sin egen).
+                   Formularen tegnes også, når annoncen er reserveret, så et dobbeltklik kan nå frem til serveren og få
+                   et venligt svar (RV14). Ellers finder Blazor ikke formularen og viser en rå 400-fejl. *@
+                <form method="post" @onsubmit="Reserve" @formname="reserve-listing">
+                    <AntiforgeryToken />
+                    @if (!listing.IsReserved)
+                    {
+                        <button type="submit" class="share-button share-button-green">Reservér</button>
+                    }
+                </form>
+            }
+            else if (!listing.IsReserved)
+            {
+                <a class="share-button share-button-green"
+                   href="/Account/Login?ReturnUrl=@Uri.EscapeDataString($"/annoncer/{listing.Id}")">Log ind for at reservere</a>
+            }
+        }
     </article>
 }
 else if (lookup.Failed)
@@ -38,6 +88,8 @@ else if (lookup.Failed)
 
 @code {
     private ListingLookup? lookup;
+    private ReserveListingResult? reservation;
+    private ReservationDetails? reservedBy;
 
     [Parameter]
     public int Id { get; set; }
@@ -45,12 +97,41 @@ else if (lookup.Failed)
     [CascadingParameter]
     private HttpContext HttpContext { get; set; } = default!;
 
+    private bool IsLoggedIn => HttpContext.User.Identity?.IsAuthenticated == true; // RV1
+
+    private string? IdentityUserId => HttpContext.User.FindFirstValue(ClaimTypes.NameIdentifier);
+
     protected override async Task OnInitializedAsync()
     {
-        lookup = await ListingClient.GetAsync(Id, HttpContext.RequestAborted);
+        await LoadAsync();
 
         // N1: "findes ikke" viser appens 404-side med statuskoden 404, ikke en side med status 200.
-        if (lookup.Listing is null && !lookup.Failed)
+        if (lookup!.Listing is null && !lookup.Failed)
             Navigation.NotFound();
+    }
+
+    // Henter annoncen og, hvis den er reserveret og man er logget ind, hvem der har reserveret (RV15).
+    private async Task LoadAsync()
+    {
+        lookup = await ListingClient.GetAsync(Id, HttpContext.RequestAborted);
+        reservedBy = lookup.Listing is { IsReserved: true } && !string.IsNullOrWhiteSpace(IdentityUserId)
+            ? await ReservationClient.GetAsync(IdentityUserId, Id, HttpContext.RequestAborted)
+            : null;
+    }
+
+    private async Task Reserve()
+    {
+        // Den, der reserverer, kommer fra login-cookien, ikke fra formularen (RV2).
+        var identityUserId = IdentityUserId;
+        if (string.IsNullOrWhiteSpace(identityUserId))
+        {
+            reservation = ReserveListingResult.NotAllowed("Du skal logge ind igen.");
+            return;
+        }
+
+        reservation = await ReservationClient.ReserveAsync(identityUserId, Id, HttpContext.RequestAborted);
+
+        // Hent igen, så mærket "Reserveret" og "Du har reserveret denne annonce" vises, og knappen forsvinder.
+        await LoadAsync();
     }
 }

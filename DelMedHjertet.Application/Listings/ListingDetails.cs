@@ -11,4 +11,5 @@ public record ListingDetails(
     ListingCategory Category,
     string City,
     DateTime CreatedAtUtc,
-    string OwnerName);
+    string OwnerName,
+    bool IsReserved); // RV7. Hvem der reserverede, sendes ikke ud
