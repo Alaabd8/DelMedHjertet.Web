@@ -1,19 +1,9 @@
-@page "/gives-vaek"
 @page "/soeges"
-@inject NavigationManager Navigation
 
-<PageTitle>@Title – DelMedHjertet</PageTitle>
+<PageTitle>Det andre søger – DelMedHjertet</PageTitle>
 <section class="coming-soon">
     <span class="welcome-badge">På vej</span>
-    <h1>@Title</h1>
-    <p>Denne funktion er endnu ikke klar. Du kan allerede oprette en konto og logge ind.</p>
+    <h1>Det andre søger</h1>
+    <p>Denne funktion er endnu ikke klar. Du kan allerede oprette en konto, oprette annoncer og se, hvad der gives væk.</p>
     <a class="share-button share-button-green" href="/">Tilbage til forsiden</a>
 </section>
-
-@code {
-    private string Title => Navigation.ToBaseRelativePath(Navigation.Uri).Split('?')[0].TrimEnd('/') switch
-    {
-        "gives-vaek" => "Ting der gives væk",
-        _ => "Det andre søger"
-    };
-}

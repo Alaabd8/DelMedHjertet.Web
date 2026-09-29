@@ -23,6 +23,9 @@ public class ListingConfiguration : IEntityTypeConfiguration<Listing>
             toDatabase => toDatabase,
             fromDatabase => DateTime.SpecifyKind(fromDatabase, DateTimeKind.Utc));
 
+        // Listen søger på status og sorterer på tid. Indekset gør det uden at læse hele tabellen (GV13).
+        entity.HasIndex(listing => new { listing.Status, listing.CreatedAtUtc });
+
         // Slettes brugerens profil, slettes brugerens annoncer også (retten til at blive glemt).
         entity.HasOne<User>().WithMany().HasForeignKey(listing => listing.OwnerId)
             .OnDelete(DeleteBehavior.Cascade);

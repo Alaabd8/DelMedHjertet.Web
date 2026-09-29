@@ -8,15 +8,39 @@ namespace DelMedHjertet.API.Listings;
 
 [ApiController]
 [Route("api/listings")]
-[Authorize] // uden gyldigt token svarer API'et 401, før controlleren kører (A15). Get er undtaget med [AllowAnonymous]
+[Authorize] // uden gyldigt token svarer API'et 401, før controlleren kører (A15). List og Get er undtaget med [AllowAnonymous]
 public class ListingsController(
     CreateListingCommandHandler handler,
     GetListingQueryHandler getListing,
+    ListActiveListingsQueryHandler listActive,
     ILogger<ListingsController> logger) : ControllerBase
 {
+    // Listen over aktive annoncer (Gives væk). Kun sidetallet kan vælges, antallet bestemmer serveren (GV4).
+    // page er tekst, så "abc" giver side 1 i stedet for en 400-fejl (GV6). Rate limiting pr. besøgende ligger i Web
+    // (beslutning 3). "public-read" er et loft for kald direkte til API'et (R1).
+    [HttpGet]
+    [AllowAnonymous]
+    [EnableRateLimiting("public-read")]
+    public async Task<ActionResult<ListingPage>> List([FromQuery] string? page, CancellationToken cancellationToken)
+    {
+        var pageNumber = int.TryParse(page, out var parsed) ? parsed : 1;
+        try
+        {
+            return Ok(await listActive.HandleAsync(pageNumber, cancellationToken));
+        }
+        catch (Exception exception)
+        {
+            logger.LogError(exception, "Listing page {Page} failed unexpectedly.", pageNumber);
+            return Problem(
+                statusCode: StatusCodes.Status500InternalServerError,
+                title: "Annoncerne kunne ikke hentes");
+        }
+    }
+
     // Alle må se en aktiv annonce (beslutning 2). Ukendt, skjult og ugyldigt id giver samme 404 (S3-S5).
     [HttpGet("{id:int}")]
     [AllowAnonymous]
+    [EnableRateLimiting("public-read")]
     public async Task<ActionResult<ListingDetails>> Get(int id, CancellationToken cancellationToken)
     {
         try

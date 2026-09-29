@@ -144,6 +144,8 @@ public class CreateListingTests
 
         public Task<Listing?> GetByIdAsync(int id, CancellationToken cancellationToken = default) =>
             throw new NotSupportedException();
+        public Task<IReadOnlyList<Listing>> GetActivePageAsync(int skip, int take,
+            CancellationToken cancellationToken = default) => throw new NotSupportedException();
         public Task UpdateAsync(Listing listing, CancellationToken cancellationToken = default) =>
             throw new NotSupportedException();
         public Task DeleteAsync(Listing listing, CancellationToken cancellationToken = default) =>

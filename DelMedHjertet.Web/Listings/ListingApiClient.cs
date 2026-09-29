@@ -11,6 +11,26 @@ public class ListingApiClient(HttpClient client, ApiTokenIssuer tokens, ILogger<
 {
     private const string GenericError = "Annoncen kunne ikke oprettes. Prøv igen senere.";
 
+    // Listen kræver ikke login. Returnerer null, hvis API'et ikke svarer som forventet (GV11).
+    public async Task<ListingPage?> GetPageAsync(int page, CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            using var response = await client.GetAsync($"api/listings?page={page}", cancellationToken);
+            if (response.StatusCode == HttpStatusCode.OK)
+                return await response.Content.ReadFromJsonAsync<ListingPage>(
+                    new JsonSerializerOptions(JsonSerializerDefaults.Web), cancellationToken);
+
+            logger.LogWarning("Listing API returned unexpected status {StatusCode}.", (int)response.StatusCode);
+            return null;
+        }
+        catch (Exception exception) when (exception is HttpRequestException or TaskCanceledException or JsonException)
+        {
+            logger.LogError(exception, "Listing API call failed.");
+            return null;
+        }
+    }
+
     // Visning kræver ikke login, så der sendes intet token med.
     public async Task<ListingLookup> GetAsync(int id, CancellationToken cancellationToken = default)
     {

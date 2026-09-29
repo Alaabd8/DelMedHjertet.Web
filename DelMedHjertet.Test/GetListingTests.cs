@@ -72,6 +72,8 @@ public class GetListingTests
             return Task.FromResult(id == listing.Id ? listing : null);
         }
 
+        public Task<IReadOnlyList<Listing>> GetActivePageAsync(int skip, int take,
+            CancellationToken cancellationToken = default) => throw new NotSupportedException();
         public Task AddAsync(Listing listing, CancellationToken cancellationToken = default) =>
             throw new NotSupportedException();
         public Task UpdateAsync(Listing listing, CancellationToken cancellationToken = default) =>

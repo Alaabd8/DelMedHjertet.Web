@@ -61,6 +61,8 @@ namespace DelMedHjertet.Infrastructure.Migrations
 
                     b.HasIndex("OwnerId");
 
+                    b.HasIndex("Status", "CreatedAtUtc");
+
                     b.ToTable("Listings", (string)null);
                 });
 
