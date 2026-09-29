@@ -76,6 +76,46 @@ public class ReservationApiClient(HttpClient client, ApiTokenIssuer tokens, ILog
         }
     }
 
+    // Markér som afhentet (MA4). API'et afgør, om brugeren er ejeren.
+    public async Task<MarkPickedUpResult> MarkPickedUpAsync(string identityUserId, int listingId,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Post,
+                $"api/listings/{listingId}/reservation/pickup");
+            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", tokens.CreateToken(identityUserId));
+
+            using var response = await client.SendAsync(request, cancellationToken);
+
+            if (response.StatusCode == HttpStatusCode.TooManyRequests)
+                return new(MarkPickedUpOutcome.NotFound, "Du har prøvet mange gange. Prøv igen om en time.");
+
+            if (response.StatusCode == HttpStatusCode.Unauthorized)
+            {
+                logger.LogWarning("Reservation API rejected the access token.");
+                return new(MarkPickedUpOutcome.NotFound, "Du skal logge ind igen.");
+            }
+
+            // 200 og 404 har begge et MarkPickedUpResult med en dansk besked.
+            if (response.StatusCode is HttpStatusCode.OK or HttpStatusCode.NotFound)
+            {
+                var result = await response.Content.ReadFromJsonAsync<MarkPickedUpResult>(
+                    new JsonSerializerOptions(JsonSerializerDefaults.Web), cancellationToken);
+                if (result is not null)
+                    return result;
+            }
+
+            logger.LogWarning("Reservation API returned unexpected status {StatusCode}.", (int)response.StatusCode);
+            return new(MarkPickedUpOutcome.NotFound, "Annoncen kunne ikke markeres som afhentet. Prøv igen senere.");
+        }
+        catch (Exception exception) when (exception is HttpRequestException or TaskCanceledException or JsonException)
+        {
+            logger.LogError(exception, "Reservation API call failed.");
+            return new(MarkPickedUpOutcome.NotFound, "Annoncen kunne ikke markeres som afhentet. Prøv igen senere.");
+        }
+    }
+
     private static CancelReservationResult Failed(string error) =>
         new(CancelReservationOutcome.NotFound, null, error);
 

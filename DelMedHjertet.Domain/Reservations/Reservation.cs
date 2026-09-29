@@ -11,6 +11,7 @@ public class Reservation : EntityBase
     public ReservationStatus Status { get; private set; }
     public DateTime? CancelledAtUtc { get; private set; } // tom, så længe reservationen er aktiv
     public CancelledBy? CancelledBy { get; private set; }
+    public DateTime? PickedUpAtUtc { get; private set; } // tom, indtil ejeren markerer tingen som hentet
 
     private Reservation() { } // EF Core
 
@@ -56,5 +57,20 @@ public class Reservation : EntityBase
 
         Status = ReservationStatus.Cancelled;
         CancelledAtUtc = nowUtc;
+    }
+
+    // Kun ejeren må markere en aktiv reservation som hentet (MA2, MA3). Kan ikke fortrydes (beslutning 3), og en
+    // afhentet reservation kan ikke annulleres, fordi Cancel kun virker på aktive (MA7).
+    public void MarkPickedUp(int userId, int listingOwnerId, DateTime nowUtc)
+    {
+        if (Status != ReservationStatus.Active)
+            throw new InvalidOperationException("Reservationen er ikke aktiv.");
+        if (nowUtc.Kind != DateTimeKind.Utc)
+            throw new ArgumentException("Tidspunktet skal være i UTC.", nameof(nowUtc));
+        if (userId != listingOwnerId)
+            throw new ArgumentException("Kun ejeren kan markere tingen som hentet.", nameof(userId));
+
+        Status = ReservationStatus.PickedUp;
+        PickedUpAtUtc = nowUtc;
     }
 }

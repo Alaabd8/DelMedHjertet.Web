@@ -18,9 +18,11 @@ public class ListingRepository(DelMedHjertetDbContext db) : IListingRepository
         await db.Listings
             .AsNoTracking()
             .Where(listing => listing.Type == type && listing.Status == ListingStatus.Active)
-            // RV7: en annonce med en aktiv reservation er ikke ledig og vises ikke på listen.
+            // RV7 og MA5: en annonce, der er reserveret eller givet væk, er ikke ledig og vises ikke på listen.
             .Where(listing => !db.Reservations.Any(reservation =>
-                reservation.ListingId == listing.Id && reservation.Status == ReservationStatus.Active))
+                reservation.ListingId == listing.Id
+                && (reservation.Status == ReservationStatus.Active
+                    || reservation.Status == ReservationStatus.PickedUp)))
             .OrderByDescending(listing => listing.CreatedAtUtc)
             .ThenByDescending(listing => listing.Id)
             .Skip(skip)

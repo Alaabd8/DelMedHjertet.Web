@@ -26,6 +26,10 @@ else if (lookup.Listing is { } listing)
         {
             <span class="welcome-badge reserved-badge">Reserveret</span> @* RV7 *@
         }
+        @if (listing.IsGivenAway)
+        {
+            <span class="welcome-badge given-away-badge">Givet væk</span> @* MA5 *@
+        }
         <h1>@listing.Title</h1>
         <p class="listing-meta">
             @ListingCategoryText.Danish(listing.Category) · @listing.City · @ListingDateText.Danish(listing.CreatedAtUtc)
@@ -64,6 +68,15 @@ else if (lookup.Listing is { } listing)
             <div class="alert alert-warning" role="status">@cancellation.Error</div> @* AR8 *@
         }
 
+        @if (pickUp is { Succeeded: true })
+        {
+            <div class="alert alert-success" role="status">Tingen er markeret som afhentet.</div> @* MA14 *@
+        }
+        else if (pickUp is not null)
+        {
+            <div class="alert alert-warning" role="status">@pickUp.Error</div> @* MA12 *@
+        }
+
         @if (listing.Type == ListingType.Offer)
         {
             @if (IsLoggedIn)
@@ -73,7 +86,7 @@ else if (lookup.Listing is { } listing)
                    et venligt svar (RV14). Ellers finder Blazor ikke formularen og viser en rå 400-fejl. *@
                 <form method="post" @onsubmit="Reserve" @formname="reserve-listing">
                     <AntiforgeryToken />
-                    @if (!listing.IsReserved)
+                    @if (!listing.IsReserved && !listing.IsGivenAway)
                     {
                         <button type="submit" class="share-button share-button-green">Reservér</button>
                     }
@@ -93,8 +106,18 @@ else if (lookup.Listing is { } listing)
                         <button type="submit" class="share-button share-button-orange">Frigiv annoncen</button>
                     }
                 </form>
+
+                @* Markér som afhentet (MA4). Kun ejeren ser knappen. Formularen tegnes altid for indloggede (W9), så
+                   et dobbeltklik får en venlig besked (MA12). Serveren tjekker, at det er ejeren (MA2). *@
+                <form method="post" @onsubmit="MarkPickedUp" @formname="mark-picked-up">
+                    <AntiforgeryToken />
+                    @if (reservedBy is { IsOwner: true })
+                    {
+                        <button type="submit" class="share-button share-button-green">Markér som afhentet</button>
+                    }
+                </form>
             }
-            else if (!listing.IsReserved)
+            else if (!listing.IsReserved && !listing.IsGivenAway)
             {
                 <a class="share-button share-button-green"
                    href="/Account/Login?ReturnUrl=@Uri.EscapeDataString($"/annoncer/{listing.Id}")">Log ind for at reservere</a>
@@ -115,6 +138,7 @@ else if (lookup.Failed)
     private ReserveListingResult? reservation;
     private ReservationDetails? reservedBy;
     private CancelReservationResult? cancellation;
+    private MarkPickedUpResult? pickUp;
 
     [Parameter]
     public int Id { get; set; }
@@ -173,6 +197,22 @@ else if (lookup.Failed)
         cancellation = await ReservationClient.CancelAsync(identityUserId, Id, HttpContext.RequestAborted);
 
         // Hent igen, så "Reserveret" forsvinder, og knappen "Reservér" kommer tilbage (AR5).
+        await LoadAsync();
+    }
+
+    private async Task MarkPickedUp()
+    {
+        // Ejeren kommer fra login-cookien, ikke fra formularen (MA1).
+        var identityUserId = IdentityUserId;
+        if (string.IsNullOrWhiteSpace(identityUserId))
+        {
+            pickUp = new MarkPickedUpResult(MarkPickedUpOutcome.NotFound, "Du skal logge ind igen.");
+            return;
+        }
+
+        pickUp = await ReservationClient.MarkPickedUpAsync(identityUserId, Id, HttpContext.RequestAborted);
+
+        // Hent igen, så "Givet væk" vises, og alle knapper forsvinder (MA5).
         await LoadAsync();
     }
 }

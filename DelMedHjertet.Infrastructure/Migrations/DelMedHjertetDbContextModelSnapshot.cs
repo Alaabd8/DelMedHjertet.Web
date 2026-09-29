@@ -89,18 +89,22 @@ namespace DelMedHjertet.Infrastructure.Migrations
                     b.Property<int>("ListingId")
                         .HasColumnType("int");
 
+                    b.Property<DateTime?>("PickedUpAtUtc")
+                        .HasColumnType("datetime2");
+
                     b.Property<int>("ReservedById")
                         .HasColumnType("int");
 
                     b.Property<int>("Status")
+                        .IsConcurrencyToken()
                         .HasColumnType("int");
 
                     b.HasKey("Id");
 
                     b.HasIndex("ListingId")
                         .IsUnique()
-                        .HasDatabaseName("IX_Reservations_ListingId_Active")
-                        .HasFilter("[Status] = 1");
+                        .HasDatabaseName("IX_Reservations_ListingId_ActiveOrPickedUp")
+                        .HasFilter("[Status] IN (1, 3)");
 
                     b.HasIndex("ReservedById", "Status");
 

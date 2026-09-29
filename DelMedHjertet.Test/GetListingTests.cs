@@ -16,7 +16,8 @@ public class GetListingTests
     private readonly FakeListings listings = new(
         new Listing(7, ListingType.Offer, "Sofa", "Grå sofa", ListingCategory.Furniture, "Odense", Now) { Id = 42 });
 
-    private GetListingQueryHandler Handler(bool reserved = false) => new(listings, users, new FakeReservations(reserved));
+    private GetListingQueryHandler Handler(bool reserved = false, bool givenAway = false) =>
+        new(listings, users, new FakeReservations(reserved, givenAway));
 
     [Fact]
     public async Task ReturnsDetailsWithOwnerName()
@@ -61,7 +62,7 @@ public class GetListingTests
             .Select(property => property.Name)
             .Order(StringComparer.Ordinal);
         Assert.Equal(
-            new[] { "Category", "City", "CreatedAtUtc", "Description", "Id", "IsReserved", "OwnerName", "Title", "Type" },
+            new[] { "Category", "City", "CreatedAtUtc", "Description", "Id", "IsGivenAway", "IsReserved", "OwnerName", "Title", "Type" },
             names);
     }
 
@@ -77,10 +78,23 @@ public class GetListingTests
         Assert.Equal(reserved, details.IsReserved);
     }
 
-    private class FakeReservations(bool hasActive) : IReservationRepository
+    [Fact]
+    public async Task ShowsThatTheListingIsGivenAway() // MA5: siden kan stadig ses, med "Givet væk"
+    {
+        var details = await Handler(givenAway: true).HandleAsync(42);
+
+        Assert.NotNull(details);
+        Assert.True(details.IsGivenAway);
+        Assert.False(details.IsReserved);
+    }
+
+    private class FakeReservations(bool hasActive, bool pickedUp = false) : IReservationRepository
     {
         public Task<bool> HasActiveForListingAsync(int listingId, CancellationToken cancellationToken = default) =>
             Task.FromResult(hasActive);
+
+        public Task<bool> HasPickedUpForListingAsync(int listingId, CancellationToken cancellationToken = default) =>
+            Task.FromResult(pickedUp);
 
         public Task<int> CountActiveByUserAsync(int userId, CancellationToken cancellationToken = default) =>
             throw new NotSupportedException();

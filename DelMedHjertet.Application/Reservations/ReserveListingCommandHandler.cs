@@ -35,6 +35,8 @@ public class ReserveListingCommandHandler(
             return ReserveListingResult.NotAllowed("Kun annoncer kan reserveres."); // RV3
         if (listing.OwnerId == user.Id)
             return ReserveListingResult.NotAllowed("Du kan ikke reservere din egen annonce."); // RV4
+        if (await reservations.HasPickedUpForListingAsync(listing.Id, cancellationToken))
+            return ReserveListingResult.GivenAway; // MA6
         var active = await reservations.GetActiveForListingAsync(listing.Id, cancellationToken);
         if (active is not null)
             return OwnOrAlreadyReserved(active, user.Id); // RV5, RV14
@@ -51,8 +53,13 @@ public class ReserveListingCommandHandler(
         {
             // Nogen nåede at reservere mellem tjekket ovenfor og gemningen. Databasen afgjorde det (RV6).
             // Det kan også være brugeren selv med et dobbeltklik, så vi ser efter, hvem der vandt (RV14).
+            // Er der ingen aktiv, blev annoncen givet væk i mellemtiden (indekset dækker også afhentede, MA6).
             var winner = await reservations.GetActiveForListingAsync(listing.Id, cancellationToken);
-            return winner is null ? ReserveListingResult.AlreadyReserved : OwnOrAlreadyReserved(winner, user.Id);
+            if (winner is not null)
+                return OwnOrAlreadyReserved(winner, user.Id);
+            return await reservations.HasPickedUpForListingAsync(listing.Id, cancellationToken)
+                ? ReserveListingResult.GivenAway
+                : ReserveListingResult.AlreadyReserved;
         }
 
         return ReserveListingResult.Reserved(reservation.Id);

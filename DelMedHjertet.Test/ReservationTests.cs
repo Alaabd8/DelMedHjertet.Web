@@ -115,6 +115,60 @@ public class ReservationTests
     }
 
     [Fact]
+    public void OwnerCanMarkAsPickedUp() // MA4
+    {
+        var reservation = Reservation.Create(Listing(), OtherUserId, Now);
+
+        reservation.MarkPickedUp(OwnerId, OwnerId, Later);
+
+        Assert.Equal(ReservationStatus.PickedUp, reservation.Status);
+        Assert.Equal(Later, reservation.PickedUpAtUtc);
+        Assert.Null(reservation.CancelledBy);
+    }
+
+    [Theory]
+    [InlineData(OtherUserId)] // den, der reserverede (MA2)
+    [InlineData(99)]          // en fremmed (MA2)
+    public void OnlyOwnerCanMarkAsPickedUpAndNothingChanges(int userId)
+    {
+        var reservation = Reservation.Create(Listing(), OtherUserId, Now);
+
+        Assert.Throws<ArgumentException>(() => reservation.MarkPickedUp(userId, OwnerId, Later));
+        Assert.Equal(ReservationStatus.Active, reservation.Status);
+        Assert.Null(reservation.PickedUpAtUtc);
+    }
+
+    [Fact]
+    public void CancelledReservationCannotBePickedUp() // MA3
+    {
+        var reservation = Reservation.Create(Listing(), OtherUserId, Now);
+        reservation.Cancel(OtherUserId, OwnerId, Later);
+
+        Assert.Throws<InvalidOperationException>(() => reservation.MarkPickedUp(OwnerId, OwnerId, Later));
+    }
+
+    [Fact]
+    public void PickedUpCannotBePickedUpAgainOrCancelled() // MA3, MA7, beslutning 3
+    {
+        var reservation = Reservation.Create(Listing(), OtherUserId, Now);
+        reservation.MarkPickedUp(OwnerId, OwnerId, Later);
+
+        Assert.Throws<InvalidOperationException>(() => reservation.MarkPickedUp(OwnerId, OwnerId, Later));
+        Assert.Throws<InvalidOperationException>(() => reservation.Cancel(OtherUserId, OwnerId, Later));
+        Assert.Throws<InvalidOperationException>(() => reservation.Cancel(OwnerId, OwnerId, Later));
+        Assert.Equal(ReservationStatus.PickedUp, reservation.Status);
+    }
+
+    [Fact]
+    public void MarkPickedUpRejectsTimeThatIsNotUtc()
+    {
+        var reservation = Reservation.Create(Listing(), OtherUserId, Now);
+
+        Assert.Throws<ArgumentException>(() =>
+            reservation.MarkPickedUp(OwnerId, OwnerId, new DateTime(2026, 9, 30, 12, 0, 0)));
+    }
+
+    [Fact]
     public void CanOnlyBeCreatedThroughCreate()
     {
         // Ingen offentlig konstruktør og ingen offentlige settere. Så kan reglerne ikke omgås.
@@ -122,7 +176,8 @@ public class ReservationTests
         Assert.All(
             new[] { nameof(Reservation.ListingId), nameof(Reservation.ReservedById),
                     nameof(Reservation.CreatedAtUtc), nameof(Reservation.Status),
-                    nameof(Reservation.CancelledAtUtc), nameof(Reservation.CancelledBy) },
+                    nameof(Reservation.CancelledAtUtc), nameof(Reservation.CancelledBy),
+                    nameof(Reservation.PickedUpAtUtc) },
             name => Assert.False(typeof(Reservation).GetProperty(name)!.SetMethod!.IsPublic));
     }
 }

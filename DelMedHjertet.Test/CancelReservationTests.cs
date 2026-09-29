@@ -151,6 +151,8 @@ public class CancelReservationTests
 
         public Task<bool> HasActiveForListingAsync(int listingId, CancellationToken cancellationToken = default) =>
             throw new NotSupportedException();
+        public Task<bool> HasPickedUpForListingAsync(int listingId, CancellationToken cancellationToken = default) =>
+            throw new NotSupportedException();
         public Task<int> CountActiveByUserAsync(int userId, CancellationToken cancellationToken = default) =>
             throw new NotSupportedException();
         public Task<Reservation?> GetByIdAsync(int id, CancellationToken cancellationToken = default) =>

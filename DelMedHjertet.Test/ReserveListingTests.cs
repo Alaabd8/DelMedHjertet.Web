@@ -101,6 +101,29 @@ public class ReserveListingTests
     }
 
     [Fact]
+    public async Task GivenAwayListingCannotBeReserved() // MA6
+    {
+        reservations.PickedUp = true;
+
+        var result = await Handler().HandleAsync(ReserverIdentity, 42);
+
+        Assert.Equal(ReserveListingResult.GivenAway, result);
+        Assert.Empty(reservations.Saved);
+    }
+
+    [Fact]
+    public async Task DatabaseConflictAfterPickUpSaysGivenAway() // MA6: indekset afviste, fordi annoncen blev givet væk
+    {
+        reservations.ThrowConflictOnAdd = true;
+        reservations.ActiveAfterConflict = null;
+        reservations.PickedUpAfterConflict = true;
+
+        var result = await Handler().HandleAsync(ReserverIdentity, 42);
+
+        Assert.Equal(ReserveListingResult.GivenAway, result);
+    }
+
+    [Fact]
     public async Task ReservingOwnReservationAgainIsASuccessWithoutSavingAgain() // RV14 (W2, dobbeltklik)
     {
         reservations.Active = ActiveBy(userId: 8);
@@ -197,6 +220,11 @@ public class ReserveListingTests
 
         public Task<bool> HasActiveForListingAsync(int listingId, CancellationToken cancellationToken = default) =>
             throw new NotSupportedException();
+
+        public bool PickedUp { get; set; }
+        public bool PickedUpAfterConflict { get; set; }
+        public Task<bool> HasPickedUpForListingAsync(int listingId, CancellationToken cancellationToken = default) =>
+            Task.FromResult(conflictHappened ? PickedUpAfterConflict : PickedUp);
 
         public Task<int> CountActiveByUserAsync(int userId, CancellationToken cancellationToken = default) =>
             Task.FromResult(ActiveByUser);

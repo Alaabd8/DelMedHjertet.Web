@@ -25,6 +25,7 @@ public class GetListingQueryHandler(
 
         return new ListingDetails(listing.Id, listing.Type, listing.Title, listing.Description, listing.Category,
             listing.City, listing.CreatedAtUtc, owner.Name,
-            await reservations.HasActiveForListingAsync(listing.Id, cancellationToken));
+            await reservations.HasActiveForListingAsync(listing.Id, cancellationToken),
+            await reservations.HasPickedUpForListingAsync(listing.Id, cancellationToken));
     }
 }

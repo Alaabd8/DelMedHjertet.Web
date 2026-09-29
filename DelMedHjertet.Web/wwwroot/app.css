@@ -156,3 +156,6 @@ body:has(.menu-drawer[open]) { overflow: hidden; }
 
 /* Reservér annonce */
 .reserved-badge { background: #f4e2c4; color: #6b3f0a; margin-left: 6px; }
+
+/* Markér som afhentet */
+.given-away-badge { background: #e3e6ea; color: #3b4450; margin-left: 6px; }
