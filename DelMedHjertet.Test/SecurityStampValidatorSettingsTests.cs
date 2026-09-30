@@ -17,6 +17,6 @@ public class SecurityStampValidatorSettingsTests
     }
 
     [Fact]
-    public void ValidatesSecurityStampEveryThirtyMinutes() =>
-        Assert.Equal(TimeSpan.FromMinutes(30), Options().ValidationInterval);
+    public void ValidatesSecurityStampEveryFiveMinutes() => // P2 (Min side), før 30 minutter (G5)
+        Assert.Equal(TimeSpan.FromMinutes(5), Options().ValidationInterval);
 }

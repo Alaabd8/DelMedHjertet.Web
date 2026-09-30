@@ -58,7 +58,9 @@ public class ListingsController(
     {
         try
         {
-            var details = await getListing.HandleAsync(id, cancellationToken);
+            // Åben for alle. Sender Web et token med (logget ind), kendes den, der kigger, så IsMine kan sættes (MS11).
+            var viewer = User.FindFirst(JwtRegisteredClaimNames.Sub)?.Value;
+            var details = await getListing.HandleAsync(id, viewer, cancellationToken);
             return details is null ? NotFound() : Ok(details);
         }
         catch (Exception exception)

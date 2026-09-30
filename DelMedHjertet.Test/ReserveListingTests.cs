@@ -196,6 +196,8 @@ public class ReserveListingTests
 
         public Task<IReadOnlyList<Listing>> GetActivePageAsync(ListingType type, int skip, int take,
             CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public Task<IReadOnlyList<Listing>> GetByOwnerAsync(int ownerId, int take,
+            CancellationToken cancellationToken = default) => throw new NotSupportedException();
         public Task AddAsync(Listing listing, CancellationToken cancellationToken = default) =>
             throw new NotSupportedException();
         public Task UpdateAsync(Listing listing, CancellationToken cancellationToken = default) =>
@@ -229,6 +231,8 @@ public class ReserveListingTests
         public Task<int> CountActiveByUserAsync(int userId, CancellationToken cancellationToken = default) =>
             Task.FromResult(ActiveByUser);
 
+        public Task<Reservation?> GetCurrentForListingAsync(int listingId,
+            CancellationToken cancellationToken = default) => throw new NotSupportedException();
         public Task AddAsync(Reservation reservation, CancellationToken cancellationToken = default)
         {
             if (ThrowConflictOnAdd)

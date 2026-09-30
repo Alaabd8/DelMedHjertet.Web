@@ -42,7 +42,8 @@ builder.Services.ConfigureApplicationCookie(options =>
 });
 
 // Rate limiting pr. IP-adresse i Web, fordi API'et kun ser Web-serverens IP:
-// login-forsøg højst 10 i minuttet (L5), listerne "Gives væk" og "Søges" højst 60 i minuttet tilsammen (GV9, SL6).
+// login-forsøg højst 10 i minuttet (L5), listerne "Gives væk" og "Søges" højst 60 i minuttet tilsammen (GV9, SL6),
+// og formularerne på Min side højst 10 i minuttet (MS13), så den nuværende adgangskode ikke kan gættes.
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
@@ -50,7 +51,9 @@ builder.Services.AddRateLimiter(options =>
     {
         var message = IsListPage(context.HttpContext.Request)
             ? "For mange visninger på kort tid. Vent et minut og prøv igen."
-            : "For mange loginforsøg. Vent et minut og prøv igen.";
+            : IsAccountForm(context.HttpContext.Request)
+                ? "For mange forsøg på Min side. Vent et minut og prøv igen."
+                : "For mange loginforsøg. Vent et minut og prøv igen.";
         context.HttpContext.Response.ContentType = "text/plain; charset=utf-8";
         await context.HttpContext.Response.WriteAsync(message, cancellationToken);
     };
@@ -64,8 +67,15 @@ builder.Services.AddRateLimiter(options =>
             return FixedWindowPerMinute($"login:{ip}", 10);
         if (IsListPage(context.Request))
             return FixedWindowPerMinute($"list:{ip}", 60);
+        if (IsAccountForm(context.Request))
+            return FixedWindowPerMinute($"account:{ip}", 10);
         return RateLimitPartition.GetNoLimiter("other");
     });
+
+    // Alle formularer under Min side: navn, adgangskode og slet konto (MS13).
+    static bool IsAccountForm(HttpRequest request) =>
+        HttpMethods.IsPost(request.Method)
+        && request.Path.StartsWithSegments("/Account/Manage", StringComparison.OrdinalIgnoreCase);
 
     // Begge lister deler kvoten "list:{ip}", så man ikke kan fordoble ved at skifte mellem dem (SL6, beslutning 2).
     static bool IsListPage(HttpRequest request) =>
@@ -94,6 +104,7 @@ builder.Services.AddHttpClient<RegistrationApiClient>(client => client.BaseAddre
 var apiTokenKey = ApiTokenSettings.SigningKeyBytes(builder.Configuration[ApiTokenSettings.SigningKeyConfigName]);
 builder.Services.AddSingleton(new ApiTokenIssuer(apiTokenKey, TimeProvider.System));
 builder.Services.AddHttpClient<ListingApiClient>(client => client.BaseAddress = apiBaseUrl);
+builder.Services.AddHttpClient<MeApiClient>(client => client.BaseAddress = apiBaseUrl);
 builder.Services.AddHttpClient<ReservationApiClient>(client => client.BaseAddress = apiBaseUrl);
 
 builder.Services.AddSingleton<IEmailSender<ApplicationUser>, IdentityNoOpEmailSender>();

@@ -156,6 +156,8 @@ public class CreateListingTests
         public const int NewId = 42;
         public List<Listing> Saved { get; } = [];
 
+        public Task<IReadOnlyList<Listing>> GetByOwnerAsync(int ownerId, int take,
+            CancellationToken cancellationToken = default) => throw new NotSupportedException();
         public Task AddAsync(Listing listing, CancellationToken cancellationToken = default)
         {
             listing.Id = NewId; // som databasen ville gøre

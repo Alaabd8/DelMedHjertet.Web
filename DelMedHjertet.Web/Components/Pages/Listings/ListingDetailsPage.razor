@@ -40,6 +40,11 @@ else if (lookup.Listing is { } listing)
         }
         <p class="listing-owner">Oprettet af @listing.OwnerName</p>
 
+        @if (listing.IsMine)
+        {
+            <p class="listing-meta">Det er din egen annonce. Se alle dine opslag på <a href="/Account/Manage/MineOpslag">Mine opslag</a>.</p>
+        }
+
         @* Kun ejeren og den, der reserverede, får reservedBy fra API'et (RV15, RV16). Alle andre ser kun mærket. *@
         @if (reservedBy is { IsMine: true })
         {
@@ -86,7 +91,7 @@ else if (lookup.Listing is { } listing)
                    et venligt svar (RV14). Ellers finder Blazor ikke formularen og viser en rå 400-fejl. *@
                 <form method="post" @onsubmit="Reserve" @formname="reserve-listing">
                     <AntiforgeryToken />
-                    @if (!listing.IsReserved && !listing.IsGivenAway)
+                    @if (!listing.IsReserved && !listing.IsGivenAway && !listing.IsMine) @* MS11 *@
                     {
                         <button type="submit" class="share-button share-button-green">Reservér</button>
                     }
@@ -162,7 +167,7 @@ else if (lookup.Failed)
     // Henter annoncen og, hvis den er reserveret og man er logget ind, hvem der har reserveret (RV15).
     private async Task LoadAsync()
     {
-        lookup = await ListingClient.GetAsync(Id, HttpContext.RequestAborted);
+        lookup = await ListingClient.GetAsync(Id, IdentityUserId, HttpContext.RequestAborted);
         reservedBy = lookup.Listing is { IsReserved: true } && !string.IsNullOrWhiteSpace(IdentityUserId)
             ? await ReservationClient.GetAsync(IdentityUserId, Id, HttpContext.RequestAborted)
             : null;

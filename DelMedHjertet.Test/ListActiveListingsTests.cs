@@ -128,6 +128,8 @@ public class ListActiveListingsTests
 
         public Task<Listing?> GetByIdAsync(int id, CancellationToken cancellationToken = default) =>
             throw new NotSupportedException();
+        public Task<IReadOnlyList<Listing>> GetByOwnerAsync(int ownerId, int take,
+            CancellationToken cancellationToken = default) => throw new NotSupportedException();
         public Task AddAsync(Listing listing, CancellationToken cancellationToken = default) =>
             throw new NotSupportedException();
         public Task UpdateAsync(Listing listing, CancellationToken cancellationToken = default) =>

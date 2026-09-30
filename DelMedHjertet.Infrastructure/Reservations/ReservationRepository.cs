@@ -56,6 +56,15 @@ public class ReservationRepository(DelMedHjertetDbContext db) : IReservationRepo
         db.Reservations.AnyAsync(reservation =>
             reservation.ListingId == listingId && reservation.Status == ReservationStatus.PickedUp, cancellationToken);
 
+    // Aktiv eller afhentet. Det filtrerede unikke indeks sikrer, at der højst er én (MS9). AsNoTracking: kun læsning.
+    public Task<Reservation?> GetCurrentForListingAsync(int listingId, CancellationToken cancellationToken = default) =>
+        db.Reservations
+            .AsNoTracking()
+            .FirstOrDefaultAsync(reservation =>
+                reservation.ListingId == listingId
+                && (reservation.Status == ReservationStatus.Active
+                    || reservation.Status == ReservationStatus.PickedUp), cancellationToken);
+
     public Task<Reservation?> GetActiveForListingAsync(int listingId, CancellationToken cancellationToken = default) =>
         db.Reservations.FirstOrDefaultAsync(reservation =>
             reservation.ListingId == listingId && reservation.Status == ReservationStatus.Active, cancellationToken);

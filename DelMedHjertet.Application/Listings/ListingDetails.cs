@@ -13,4 +13,5 @@ public record ListingDetails(
     DateTime CreatedAtUtc,
     string OwnerName,
     bool IsReserved,  // RV7. Hvem der reserverede, sendes ikke ud
-    bool IsGivenAway); // MA5: tingen er hentet
+    bool IsGivenAway,  // MA5: tingen er hentet
+    bool IsMine);      // MS11: kun sand for ejeren selv. Ejerens id sendes stadig ikke ud (S2)

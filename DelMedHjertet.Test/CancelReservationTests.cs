@@ -112,6 +112,8 @@ public class CancelReservationTests
 
         public Task<IReadOnlyList<Listing>> GetActivePageAsync(ListingType type, int skip, int take,
             CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public Task<IReadOnlyList<Listing>> GetByOwnerAsync(int ownerId, int take,
+            CancellationToken cancellationToken = default) => throw new NotSupportedException();
         public Task AddAsync(Listing listing, CancellationToken cancellationToken = default) =>
             throw new NotSupportedException();
         public Task UpdateAsync(Listing listing, CancellationToken cancellationToken = default) =>
@@ -157,6 +159,8 @@ public class CancelReservationTests
             throw new NotSupportedException();
         public Task<Reservation?> GetByIdAsync(int id, CancellationToken cancellationToken = default) =>
             throw new NotSupportedException();
+        public Task<Reservation?> GetCurrentForListingAsync(int listingId,
+            CancellationToken cancellationToken = default) => throw new NotSupportedException();
         public Task AddAsync(Reservation reservation, CancellationToken cancellationToken = default) =>
             throw new NotSupportedException();
         public Task DeleteAsync(Reservation reservation, CancellationToken cancellationToken = default) =>
