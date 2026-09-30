@@ -1,42 +1,53 @@
-﻿@page "/Account/Manage"
+@page "/Account/Manage"
 
 @using System.ComponentModel.DataAnnotations
-@using Microsoft.AspNetCore.Identity
-@using DelMedHjertet.Infrastructure.Data
-@using DelMedHjertet.Infrastructure.Users
+@using System.Security.Claims
+@using DelMedHjertet.Application.Users
+@using DelMedHjertet.Domain.Users
+@using DelMedHjertet.Web.Users
 
-@inject UserManager<ApplicationUser> UserManager
-@inject SignInManager<ApplicationUser> SignInManager
-@inject IdentityRedirectManager RedirectManager
+@inject MeApiClient MeClient
 
-<PageTitle>Profile</PageTitle>
+<PageTitle>Profil – Min side</PageTitle>
 
-<h3>Profile</h3>
-<StatusMessage />
+<h2>Profil</h2>
+
+@* Kun navn og e-mail. Skabelonens telefonnummer er fjernet (MS3, dataminimering). *@
+<p><strong>E-mail:</strong> @HttpContext.User.Identity?.Name</p>
+
+@if (saved)
+{
+    <div class="alert alert-success" role="status">Dit navn er ændret.</div>
+}
+@if (errors.Length > 0)
+{
+    <div class="alert alert-danger" role="alert">
+        @foreach (var error in errors)
+        {
+            <div>@error</div>
+        }
+    </div>
+}
 
 <div class="row">
     <div class="col-xl-6">
-        <EditForm Model="Input" FormName="profile" OnValidSubmit="OnValidSubmitAsync" method="post">
+        <EditForm Model="Input" FormName="update-name" OnValidSubmit="SaveAsync" method="post">
             <DataAnnotationsValidator />
-            <ValidationSummary class="text-danger" role="alert" />
             <div class="form-floating mb-3">
-                <input type="text" value="@username" id="username" class="form-control" placeholder="Choose your username." disabled />
-                <label for="username" class="form-label">Username</label>
+                <InputText @bind-Value="Input.Name" id="Input.Name" class="form-control" autocomplete="name"
+                           maxlength="@User.MaxNameLength" placeholder="Navn" />
+                <label for="Input.Name">Navn</label>
+                <small class="text-muted">Dit navn vises på de annoncer, du opretter.</small>
+                <ValidationMessage For="() => Input.Name" class="text-danger" />
             </div>
-            <div class="form-floating mb-3">
-                <InputText @bind-Value="Input.PhoneNumber" id="Input.PhoneNumber" class="form-control" placeholder="Enter your phone number" />
-                <label for="Input.PhoneNumber" class="form-label">Phone number</label>
-                <ValidationMessage For="() => Input.PhoneNumber" class="text-danger" />
-            </div>
-            <button type="submit" class="w-100 btn btn-lg btn-primary">Save</button>
+            <button type="submit" class="w-100 btn btn-lg btn-primary">Gem navn</button>
         </EditForm>
     </div>
 </div>
 
 @code {
-    private ApplicationUser? user;
-    private string? username;
-    private string? phoneNumber;
+    private bool saved;
+    private string[] errors = [];
 
     [CascadingParameter]
     private HttpContext HttpContext { get; set; } = default!;
@@ -44,49 +55,48 @@
     [SupplyParameterFromForm]
     private InputModel Input { get; set; } = default!;
 
+    // Brugeren kommer fra login-cookien. Der sendes intet bruger-id i formularen (MS5).
+    private string? IdentityUserId => HttpContext.User.FindFirstValue(ClaimTypes.NameIdentifier);
+
     protected override async Task OnInitializedAsync()
     {
-        Input ??= new();
-
-        user = await UserManager.GetUserAsync(HttpContext.User);
-        if (user is null)
+        if (Input is null)
         {
-            RedirectManager.RedirectToInvalidUser(UserManager, HttpContext);
-            return;
+            // Første visning: hent det nuværende navn.
+            Input = new();
+            var profile = string.IsNullOrWhiteSpace(IdentityUserId)
+                ? null
+                : await MeClient.GetProfileAsync(IdentityUserId, HttpContext.RequestAborted);
+            Input.Name = profile?.Name ?? "";
         }
-
-        username = await UserManager.GetUserNameAsync(user);
-        phoneNumber = await UserManager.GetPhoneNumberAsync(user);
-
-        Input.PhoneNumber ??= phoneNumber;
     }
 
-    private async Task OnValidSubmitAsync()
+    private async Task SaveAsync()
     {
-        if (user is null)
+        if (string.IsNullOrWhiteSpace(IdentityUserId))
         {
-            RedirectManager.RedirectToInvalidUser(UserManager, HttpContext);
+            errors = ["Du skal logge ind igen."];
             return;
         }
 
-        if (Input.PhoneNumber != phoneNumber)
+        var result = await MeClient.UpdateNameAsync(IdentityUserId,
+            new UpdateNameCommand { Name = Input.Name }, HttpContext.RequestAborted);
+        if (result.Succeeded)
         {
-            var setPhoneResult = await UserManager.SetPhoneNumberAsync(user, Input.PhoneNumber);
-            if (!setPhoneResult.Succeeded)
-            {
-                RedirectManager.RedirectToCurrentPageWithStatus("Error: Failed to set phone number.", HttpContext);
-                return;
-            }
+            saved = true;
+            Input.Name = result.Name!;
         }
-
-        await SignInManager.RefreshSignInAsync(user);
-        RedirectManager.RedirectToCurrentPageWithStatus("Your profile has been updated", HttpContext);
+        else
+        {
+            errors = result.Errors;
+        }
     }
 
+    // Kun for brugervenlighed. API'et og Domain tjekker altid igen (MS4).
     private sealed class InputModel
     {
-        [Phone]
-        [Display(Name = "Phone number")]
-        public string? PhoneNumber { get; set; }
+        [Required(ErrorMessage = "Skriv dit navn.")]
+        [StringLength(User.MaxNameLength, ErrorMessage = "Navnet må højst være {1} tegn.")]
+        public string Name { get; set; } = "";
     }
 }

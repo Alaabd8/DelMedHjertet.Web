@@ -62,7 +62,7 @@ public class GetListingTests
             .Select(property => property.Name)
             .Order(StringComparer.Ordinal);
         Assert.Equal(
-            new[] { "Category", "City", "CreatedAtUtc", "Description", "Id", "IsGivenAway", "IsReserved", "OwnerName", "Title", "Type" },
+            new[] { "Category", "City", "CreatedAtUtc", "Description", "Id", "IsGivenAway", "IsMine", "IsReserved", "OwnerName", "Title", "Type" },
             names);
     }
 
@@ -76,6 +76,19 @@ public class GetListingTests
 
         Assert.NotNull(details);
         Assert.Equal(reserved, details.IsReserved);
+    }
+
+    [Theory]
+    [InlineData("identity-alaa", true)]    // ejeren selv (MS11)
+    [InlineData("identity-fremmed", false)]
+    [InlineData(null, false)]              // anonym
+    [InlineData("", false)]
+    public async Task IsMineOnlyForTheOwner(string? viewer, bool expected)
+    {
+        var details = await Handler().HandleAsync(42, viewer);
+
+        Assert.NotNull(details);
+        Assert.Equal(expected, details.IsMine);
     }
 
     [Fact]
@@ -102,6 +115,8 @@ public class GetListingTests
             throw new NotSupportedException();
         public Task<Reservation?> GetByIdAsync(int id, CancellationToken cancellationToken = default) =>
             throw new NotSupportedException();
+        public Task<Reservation?> GetCurrentForListingAsync(int listingId,
+            CancellationToken cancellationToken = default) => throw new NotSupportedException();
         public Task AddAsync(Reservation reservation, CancellationToken cancellationToken = default) =>
             throw new NotSupportedException();
         public Task UpdateAsync(Reservation reservation, CancellationToken cancellationToken = default) =>
@@ -121,6 +136,8 @@ public class GetListingTests
         }
 
         public Task<IReadOnlyList<Listing>> GetActivePageAsync(ListingType type, int skip, int take,
+            CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public Task<IReadOnlyList<Listing>> GetByOwnerAsync(int ownerId, int take,
             CancellationToken cancellationToken = default) => throw new NotSupportedException();
         public Task AddAsync(Listing listing, CancellationToken cancellationToken = default) =>
             throw new NotSupportedException();

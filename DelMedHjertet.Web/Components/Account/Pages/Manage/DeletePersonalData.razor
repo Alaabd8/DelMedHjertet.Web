@@ -1,10 +1,9 @@
-﻿@page "/Account/Manage/DeletePersonalData"
+@page "/Account/Manage/DeletePersonalData"
 
 @using System.ComponentModel.DataAnnotations
 @using Microsoft.AspNetCore.Identity
-@using DelMedHjertet.Infrastructure.Data
-@using DelMedHjertet.Infrastructure.Users
 @using DelMedHjertet.Application.Users
+@using DelMedHjertet.Infrastructure.Users
 
 @inject UserManager<ApplicationUser> UserManager
 @inject IUserRepository Users
@@ -12,36 +11,42 @@
 @inject IdentityRedirectManager RedirectManager
 @inject ILogger<DeletePersonalData> Logger
 
-<PageTitle>Delete Personal Data</PageTitle>
+<PageTitle>Slet konto – Min side</PageTitle>
 
-<StatusMessage Message="@message" />
+<h2>Slet konto</h2>
 
-<h3>Delete Personal Data</h3>
-
+@* MS8: brugeren skal vide præcis, hvad der slettes (GDPR art. 17, retten til at blive glemt). *@
 <div class="alert alert-warning" role="alert">
-    <p>
-        <strong>Deleting this data will permanently remove your account, and this cannot be recovered.</strong>
-    </p>
+    <p><strong>Din konto slettes for altid, og det kan ikke fortrydes.</strong></p>
+    <p class="mb-0">Samtidig slettes dit navn, alle dine annoncer og forespørgsler, og alle reservationer, du har lavet
+        eller har på dine annoncer.</p>
 </div>
 
-<div>
-    <EditForm Model="Input" FormName="delete-user" OnValidSubmit="OnValidSubmitAsync" method="post">
-        <DataAnnotationsValidator />
-        <ValidationSummary class="text-danger" role="alert" />
-        @if (requirePassword)
-        {
-            <div class="form-floating mb-3">
-                <InputText type="password" @bind-Value="Input.Password" id="Input.Password" class="form-control" autocomplete="current-password" aria-required="true" placeholder="Please enter your password." />
-                <label for="Input.Password" class="form-label">Password</label>
-                <ValidationMessage For="() => Input.Password" class="text-danger" />
-            </div>
-        }
-        <button class="w-100 btn btn-lg btn-danger" type="submit">Delete data and close my account</button>
-    </EditForm>
+@if (error is not null)
+{
+    <div class="alert alert-danger" role="alert">@error</div>
+}
+
+<div class="row">
+    <div class="col-xl-6">
+        <EditForm Model="Input" FormName="delete-user" OnValidSubmit="OnValidSubmitAsync" method="post">
+            <DataAnnotationsValidator />
+            <ValidationSummary class="text-danger" role="alert" />
+            @if (requirePassword)
+            {
+                <div class="form-floating mb-3">
+                    <InputText type="password" @bind-Value="Input.Password" id="Input.Password" class="form-control has-toggle" autocomplete="current-password" aria-required="true" placeholder="Adgangskode" />
+                    <button type="button" class="password-toggle" data-password-toggle aria-pressed="false" aria-label="Vis adgangskode">Vis</button>
+                    <label for="Input.Password">Din adgangskode</label>
+                </div>
+            }
+            <button class="w-100 btn btn-lg btn-danger" type="submit">Slet min konto for altid</button>
+        </EditForm>
+    </div>
 </div>
 
 @code {
-    private string? message;
+    private string? error;
     private ApplicationUser? user;
     private bool requirePassword;
 
@@ -72,10 +77,19 @@
             return;
         }
 
-        if (requirePassword && !await UserManager.CheckPasswordAsync(user, Input.Password))
+        // MS8: sletning kræver adgangskoden, så en stjålet cookie alene ikke kan slette kontoen.
+        // P1: forkerte forsøg tæller i samme lockout som login.
+        if (requirePassword)
         {
-            message = "Error: Incorrect password.";
-            return;
+            var check = await PasswordConfirmation.CheckAsync(UserManager, user, Input.Password);
+            Input.Password = "";
+            if (check != PasswordConfirmationResult.Correct)
+            {
+                error = check == PasswordConfirmationResult.LockedOut
+                    ? PasswordConfirmation.LockedOutMessage
+                    : "Adgangskoden er forkert.";
+                return;
+            }
         }
 
         var userId = await UserManager.GetUserIdAsync(user);
@@ -98,9 +112,10 @@
 
         await SignInManager.SignOutAsync();
 
+        // Kun bruger-id i loggen (MS14).
         Logger.LogInformation("User with ID '{UserId}' deleted themselves.", userId);
 
-        RedirectManager.RedirectToCurrentPage();
+        RedirectManager.RedirectTo("");
     }
 
     private sealed class InputModel

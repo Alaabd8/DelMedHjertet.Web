@@ -37,17 +37,20 @@ public static class DependencyInjection
           .AddSignInManager()
           .AddDefaultTokenProviders();
 
-        // G5: hvor tit et cookie-baseret sikkerhedsstempel tjekkes mod databasen (SecurityStampValidator).
-        // Sat eksplicit som en bevidst værdi frem for Identitys uskrevne standard — matcher
+        // G5 og P2: hvor tit et cookie-baseret sikkerhedsstempel tjekkes mod databasen (SecurityStampValidator).
+        // Efter log ud eller skift af adgangskode er en stjålet cookie ugyldig senest efter dette interval.
+        // Sat ned fra 30 til 5 minutter (P2, Min side). Matcher
         // IdentityRevalidatingAuthenticationStateProvider.RevalidationInterval i Web-laget.
         services.Configure<SecurityStampValidatorOptions>(options =>
         {
-            options.ValidationInterval = TimeSpan.FromMinutes(30);
+            options.ValidationInterval = TimeSpan.FromMinutes(5);
         });
 
         services.AddScoped<IUserRepository, UserRepository>();
         services.AddScoped<IUserRegistration, IdentityUserRegistration>();
         services.AddScoped<UserCommandHandler>();
+        services.AddScoped<GetMyProfileQueryHandler>();
+        services.AddScoped<UpdateNameCommandHandler>();
         return services;
     }
 
@@ -62,6 +65,7 @@ public static class DependencyInjection
         // også hvis AddReservationInfrastructure ikke er kaldt. TryAdd registrerer det kun én gang.
         services.TryAddScoped<IReservationRepository, ReservationRepository>();
         services.AddScoped<ListActiveListingsQueryHandler>();
+        services.AddScoped<ListMyListingsQueryHandler>();
         return services;
     }
 

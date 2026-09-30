@@ -91,11 +91,6 @@ button, a, select { -webkit-tap-highlight-color: transparent; }
 .share-button-orange { background: #df9336; color: #30230c; }
 .share-button-orange:hover { background: #cf8127; color: #231b0a; }
 .share-button:disabled { background: #94baa1; color: #182f20; cursor: not-allowed; }
-.city-search { max-width: 480px; margin: auto; text-align: left; }
-.city-search label { display: block; margin-bottom: 6px; font-size: 14px; }
-.city-search-row { display: flex; gap: 12px; align-items: center; }
-.city-search select { min-width: 0; flex: 1; border: 1px solid var(--line); border-radius: 18px; padding: 10px 14px; background: var(--cream); color: #727b6d; min-height: 44px; }
-.city-search small { display: block; color: var(--muted); margin-top: 9px; font-size: 12px; }
 .steps-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; margin-top: 50px; }
 .step-card { padding: 27px 25px; position: relative; overflow: hidden; min-height: 155px; }
 .step-card h2 { font-size: 22px; margin: 0 0 10px; position: relative; z-index: 1; }
@@ -131,8 +126,6 @@ body:has(.menu-drawer[open]) { overflow: hidden; }
     .brand-motto { font-size: 14px; }
     .brand-link { gap: 10px; }
     .welcome-actions { flex-direction: column; }
-    .city-search-row { flex-direction: column; align-items: stretch; }
-    .city-search select { width: 100%; }
 }
 
 /* Vis/skjul adgangskode */
@@ -159,3 +152,10 @@ body:has(.menu-drawer[open]) { overflow: hidden; }
 
 /* Markér som afhentet */
 .given-away-badge { background: #e3e6ea; color: #3b4450; margin-left: 6px; }
+
+/* Min side: Mine opslag */
+.my-listing-status { font-weight: 600; color: var(--green); }
+
+/* Min side: menuen i sitets grønne farve i stedet for Bootstraps blå */
+.nav-pills .nav-link { color: var(--green); }
+.nav-pills .nav-link.active, .nav-pills .show > .nav-link { background-color: var(--green); color: white; }

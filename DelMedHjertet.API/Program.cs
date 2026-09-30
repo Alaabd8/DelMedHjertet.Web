@@ -74,6 +74,17 @@ builder.Services.AddRateLimiter(options =>
                 QueueLimit = 0,
                 AutoReplenishment = true
             }));
+    // MS13: ændringer på Min side (fx navn), højst 20 i timen pr. bruger.
+    options.AddPolicy("account", context =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            context.User.FindFirst(JwtRegisteredClaimNames.Sub)?.Value ?? "anonymous",
+            _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 20,
+                Window = TimeSpan.FromHours(1),
+                QueueLimit = 0,
+                AutoReplenishment = true
+            }));
     // R1: de åbne visninger (liste og detaljer) højst 300 kald i minuttet pr. IP, så API'et ikke kan hentes uden grænse
     // uden om Web. Web's kald kommer alle fra Web-serverens IP og deler derfor denne kvote, så den er sat højere end
     // Web's egen grænse på 60 pr. besøgende. Den rigtige løsning i drift er, at kun Web kan nå API'et.

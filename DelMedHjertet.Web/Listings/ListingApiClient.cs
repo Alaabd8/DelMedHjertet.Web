@@ -35,11 +35,42 @@ public class ListingApiClient(HttpClient client, ApiTokenIssuer tokens, ILogger<
     }
 
     // Visning kræver ikke login, så der sendes intet token med.
-    public async Task<ListingLookup> GetAsync(int id, CancellationToken cancellationToken = default)
+    // "Mine opslag" (MS9). Kun den indloggede brugers egne. Returnerer null, hvis noget går galt.
+    public async Task<IReadOnlyList<MyListingSummary>?> GetMineAsync(string identityUserId,
+        CancellationToken cancellationToken = default)
     {
         try
         {
-            using var response = await client.GetAsync($"api/listings/{id}", cancellationToken);
+            using var request = new HttpRequestMessage(HttpMethod.Get, "api/me/listings");
+            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", tokens.CreateToken(identityUserId));
+
+            using var response = await client.SendAsync(request, cancellationToken);
+            if (response.StatusCode == HttpStatusCode.OK)
+                return await response.Content.ReadFromJsonAsync<List<MyListingSummary>>(
+                    new JsonSerializerOptions(JsonSerializerDefaults.Web), cancellationToken);
+
+            logger.LogWarning("Listing API returned unexpected status {StatusCode}.", (int)response.StatusCode);
+            return null;
+        }
+        catch (Exception exception) when (exception is HttpRequestException or TaskCanceledException or JsonException)
+        {
+            logger.LogError(exception, "Listing API call failed.");
+            return null;
+        }
+    }
+
+    // Er man logget ind, sendes et token med, så API'et kan sætte IsMine (MS11). Anonyme sender intet token.
+    public async Task<ListingLookup> GetAsync(int id, string? viewerIdentityUserId = null,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Get, $"api/listings/{id}");
+            if (!string.IsNullOrWhiteSpace(viewerIdentityUserId))
+                request.Headers.Authorization =
+                    new AuthenticationHeaderValue("Bearer", tokens.CreateToken(viewerIdentityUserId));
+
+            using var response = await client.SendAsync(request, cancellationToken);
 
             if (response.StatusCode == HttpStatusCode.NotFound)
                 return ListingLookup.NotFound;

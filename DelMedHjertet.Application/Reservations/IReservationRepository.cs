@@ -20,6 +20,9 @@ public interface IReservationRepository
     // Er annoncen givet væk, dvs. har den en afhentet reservation? (MA5, MA6)
     Task<bool> HasPickedUpForListingAsync(int listingId, CancellationToken cancellationToken = default);
 
+    // Den reservation, der er aktiv eller afhentet, eller null. Indekset sikrer, at der højst er én (MS9).
+    Task<Reservation?> GetCurrentForListingAsync(int listingId, CancellationToken cancellationToken = default);
+
     // Den aktive reservation for annoncen, eller null (RV14, RV15).
     Task<Reservation?> GetActiveForListingAsync(int listingId, CancellationToken cancellationToken = default);
 

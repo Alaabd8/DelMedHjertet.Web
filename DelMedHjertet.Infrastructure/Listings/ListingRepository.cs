@@ -29,6 +29,17 @@ public class ListingRepository(DelMedHjertetDbContext db) : IListingRepository
             .Take(take)
             .ToListAsync(cancellationToken);
 
+    // Ejerens egne opslag af begge typer, nyeste først (MS9). Bruger det eksisterende indeks på OwnerId.
+    public async Task<IReadOnlyList<Listing>> GetByOwnerAsync(int ownerId, int take,
+        CancellationToken cancellationToken = default) =>
+        await db.Listings
+            .AsNoTracking()
+            .Where(listing => listing.OwnerId == ownerId)
+            .OrderByDescending(listing => listing.CreatedAtUtc)
+            .ThenByDescending(listing => listing.Id)
+            .Take(take)
+            .ToListAsync(cancellationToken);
+
     public async Task AddAsync(Listing listing, CancellationToken cancellationToken = default)
     {
         db.Listings.Add(listing);

@@ -1,0 +1,69 @@
+@page "/Account/Manage/MineOpslag"
+
+@using System.Security.Claims
+@using DelMedHjertet.Application.Listings
+@using DelMedHjertet.Web.Listings
+
+@inject ListingApiClient ListingClient
+
+<PageTitle>Mine opslag – Min side</PageTitle>
+
+<h2>Mine opslag</h2>
+
+@if (failed)
+{
+    <div class="alert alert-danger" role="alert">Dine opslag kunne ikke hentes lige nu. Prøv igen senere.</div>
+}
+else if (mine is { Count: 0 })
+{
+    <p>Du har ingen opslag endnu.</p>
+    <a class="share-button share-button-green" href="/annoncer/opret">Opret annonce</a>
+    <a class="share-button share-button-orange" href="/foresporgsler/opret">Opret forespørgsel</a>
+}
+else if (mine is not null)
+{
+    @* Al brugerens tekst vises som tekst. Aldrig MarkupString. *@
+    <ul class="listing-grid">
+        @foreach (var listing in mine)
+        {
+            <li>
+                <a class="listing-card" href="/annoncer/@listing.Id">
+                    <span class="listing-meta">@ListingTypeText.Danish(listing.Type)</span>
+                    <span class="listing-card-title">@listing.Title</span>
+                    <span class="listing-meta">@listing.City · @ListingDateText.Danish(listing.CreatedAtUtc)</span>
+                    <span class="my-listing-status">@StatusText(listing)</span>
+                </a>
+            </li>
+        }
+    </ul>
+    @if (mine.Count >= ListMyListingsQueryHandler.MaxListings)
+    {
+        <p class="listing-meta">Viser dine @ListMyListingsQueryHandler.MaxListings nyeste opslag.</p>
+    }
+}
+
+@code {
+    private IReadOnlyList<MyListingSummary>? mine;
+    private bool failed;
+
+    [CascadingParameter]
+    private HttpContext HttpContext { get; set; } = default!;
+
+    protected override async Task OnInitializedAsync()
+    {
+        // Kun den indloggede brugers egne opslag. Brugeren kommer fra login-cookien (MS10).
+        var identityUserId = HttpContext.User.FindFirstValue(ClaimTypes.NameIdentifier);
+        mine = string.IsNullOrWhiteSpace(identityUserId)
+            ? null
+            : await ListingClient.GetMineAsync(identityUserId, HttpContext.RequestAborted);
+        failed = mine is null;
+    }
+
+    // MS9, løser Y2: ejeren kan se, hvem der har reserveret eller fået tingen.
+    private static string StatusText(MyListingSummary listing) => listing.Status switch
+    {
+        MyListingStatus.Reserved => $"Reserveret af {listing.CounterpartName}",
+        MyListingStatus.GivenAway => $"Givet til {listing.CounterpartName}",
+        _ => listing.Type == DelMedHjertet.Domain.Listings.ListingType.Wanted ? "Søges" : "Ledig"
+    };
+}
