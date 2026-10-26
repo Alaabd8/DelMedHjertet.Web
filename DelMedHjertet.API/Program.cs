@@ -19,7 +19,7 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>
     {
         options.MapInboundClaims = false; // behold "sub" som "sub"
-        options.TokenValidationParameters = new TokenValidationParameters
+        options.TokenValidationParameters = new TokenValidationParameters // tokenets indhold valideres, så kun Web kan udstede gyldige tokens
         {
             ValidateIssuer = true,
             ValidIssuer = ApiTokenSettings.Issuer,
