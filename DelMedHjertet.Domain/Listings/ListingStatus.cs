@@ -1,7 +1,8 @@
 namespace DelMedHjertet.Domain.Listings;
 
-// Kun Active indtil videre. Reservation tilføjer flere statusser senere.
+// Starter ved 1, så en værdi, der ikke er sat (0), aldrig er gyldig.
 public enum ListingStatus
 {
-    Active = 1
+    Active = 1,
+    Removed = 2 // fjernet af admin (AD7). Opslaget bliver i databasen, men vises ingen steder
 }

@@ -1,0 +1,146 @@
+@page "/admin"
+
+@inject AdminApiClient AdminClient
+
+<PageTitle>Admin – Opslag</PageTitle>
+
+<h1>Admin</h1>
+<AdminNav Current="opslag" />
+
+@if (removal is { Succeeded: true })
+{
+    <div class="alert alert-success" role="status">
+        Opslaget er fjernet.@(removal.ReservationCancelled ? " Den aktive reservation er annulleret." : "")
+    </div>
+}
+else if (removal is not null)
+{
+    <div class="alert alert-warning" role="status">@removal.Error</div>
+}
+
+@* AD11: "Fjern" viser først en bekræftelse. Formularen tegnes altid, så Blazor kan finde den ved POST (W9). *@
+<form method="post" @onsubmit="Remove" @formname="remove-listing" class="admin-confirm-form">
+    <AntiforgeryToken />
+    @if (confirmListing is not null)
+    {
+        <input type="hidden" name="ListingId" value="@confirmListing.Id" />
+        <div class="alert alert-warning admin-confirm" role="alert">
+            <p>Vil du fjerne <strong>@confirmListing.Title</strong> af @confirmListing.OwnerName? Opslaget forsvinder for
+                alle, og en aktiv reservation annulleres.</p>
+            <button type="submit" class="share-button share-button-orange">Ja, fjern</button>
+            <a class="share-button share-button-green" href="/admin?page=@PageNumber">Fortryd</a>
+        </div>
+    }
+</form>
+
+@if (result is null)
+{
+    <div class="alert alert-danger" role="alert">Opslagene kunne ikke hentes lige nu. Prøv igen senere.</div>
+}
+else if (result.Listings.Count == 0)
+{
+    <p>Der er ingen opslag@(result.Page > 1 ? " på denne side" : "").</p>
+}
+else
+{
+    @* Al brugerens tekst vises som tekst. Aldrig MarkupString. *@
+    <table class="admin-table">
+        <thead>
+            <tr><th>Titel</th><th>Type</th><th>By</th><th>Ejer</th><th>Oprettet</th><th>Status</th><th></th></tr>
+        </thead>
+        <tbody>
+            @foreach (var listing in result.Listings)
+            {
+                <tr>
+                    <td>
+                        @if (listing.Status == AdminListingStatus.Removed)
+                        {
+                            @listing.Title
+                        }
+                        else
+                        {
+                            <a href="/annoncer/@listing.Id">@listing.Title</a>
+                        }
+                    </td>
+                    <td>@ListingTypeText.Danish(listing.Type)</td>
+                    <td>@listing.City</td>
+                    <td>@listing.OwnerName</td>
+                    <td>@ListingDateText.Danish(listing.CreatedAtUtc)</td>
+                    <td>@StatusText(listing)</td>
+                    <td>
+                        @if (listing.Status != AdminListingStatus.Removed)
+                        {
+                            <a class="admin-action" href="/admin?page=@result.Page&fjern=@listing.Id">Fjern</a>
+                        }
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+
+    <nav class="listing-pager" aria-label="Sider">
+        @if (result.HasPrevious)
+        {
+            <a class="share-button share-button-orange" href="/admin?page=@(result.Page - 1)">Forrige</a>
+        }
+        <span>Side @result.Page</span>
+        @if (result.HasNext)
+        {
+            <a class="share-button share-button-green" href="/admin?page=@(result.Page + 1)">Næste</a>
+        }
+    </nav>
+}
+
+@code {
+    private AdminListingPage? result;
+    private AdminListingSummary? confirmListing;
+    private RemoveListingResult? removal;
+
+    // Tekst, så "abc" giver side 1 i stedet for en fejl (samme som Gives væk).
+    [SupplyParameterFromQuery(Name = "page")]
+    private string? PageText { get; set; }
+
+    [SupplyParameterFromQuery(Name = "fjern")]
+    private int? ConfirmId { get; set; }
+
+    [SupplyParameterFromForm(FormName = "remove-listing")]
+    private int? ListingId { get; set; }
+
+    [CascadingParameter]
+    private HttpContext HttpContext { get; set; } = default!;
+
+    private int PageNumber => int.TryParse(PageText, out var page) && page > 0 ? page : 1;
+
+    // Admin kommer fra login-cookien, aldrig fra formularen.
+    private string IdentityUserId => HttpContext.User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "";
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadAsync();
+        // Bekræftelsen vises kun for et opslag på den viste side, så titlen altid passer til id'et.
+        if (removal is null)
+            confirmListing = result?.Listings.FirstOrDefault(listing =>
+                listing.Id == ConfirmId && listing.Status != AdminListingStatus.Removed);
+    }
+
+    private async Task LoadAsync() =>
+        result = await AdminClient.GetListingsAsync(IdentityUserId, PageNumber, HttpContext.RequestAborted);
+
+    private async Task Remove()
+    {
+        if (ListingId is not int id)
+            return;
+
+        removal = await AdminClient.RemoveListingAsync(IdentityUserId, id, HttpContext.RequestAborted);
+        confirmListing = null;
+        await LoadAsync(); // vis den nye status
+    }
+
+    private static string StatusText(AdminListingSummary listing) => listing.Status switch
+    {
+        AdminListingStatus.Reserved => "Reserveret",
+        AdminListingStatus.GivenAway => "Givet væk",
+        AdminListingStatus.Removed => "Fjernet",
+        _ => listing.Type == DelMedHjertet.Domain.Listings.ListingType.Wanted ? "Søges" : "Ledig"
+    };
+}

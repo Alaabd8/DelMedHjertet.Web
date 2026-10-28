@@ -159,3 +159,14 @@ body:has(.menu-drawer[open]) { overflow: hidden; }
 /* Min side: menuen i sitets grønne farve i stedet for Bootstraps blå */
 .nav-pills .nav-link { color: var(--green); }
 .nav-pills .nav-link.active, .nav-pills .show > .nav-link { background-color: var(--green); color: white; }
+
+/* Admin */
+.admin-nav { display: flex; gap: 8px; margin: 8px 0 20px; }
+.admin-nav a { padding: 6px 14px; border-radius: 999px; color: var(--green); text-decoration: none; border: 1px solid var(--line); }
+.admin-nav a.active { background: var(--green); color: white; border-color: var(--green); }
+.admin-table { width: 100%; border-collapse: collapse; background: white; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; margin-bottom: 20px; }
+.admin-table th, .admin-table td { padding: 10px 12px; border-bottom: 1px solid var(--line); text-align: left; overflow-wrap: anywhere; }
+.admin-table th { background: var(--cream); font-weight: 600; }
+.admin-action { color: #a14a0b; font-weight: 600; }
+.admin-confirm p { margin-bottom: 12px; }
+@media (max-width: 640px) { .admin-table { display: block; overflow-x: auto; } }

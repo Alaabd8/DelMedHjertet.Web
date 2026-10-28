@@ -1,0 +1,7 @@
+@* AD3: alle sider i mappen kræver rollen, så en ny side ikke kan glemme det. API'et tjekker igen (AD4). *@
+@attribute [Microsoft.AspNetCore.Authorization.Authorize(Roles = DelMedHjertet.Infrastructure.Users.Roles.Admin)]
+@using System.Security.Claims
+@using DelMedHjertet.Application.Listings
+@using DelMedHjertet.Application.Users
+@using DelMedHjertet.Web.Admin
+@using DelMedHjertet.Web.Listings

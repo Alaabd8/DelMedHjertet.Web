@@ -33,7 +33,8 @@ public static class DependencyInjection
             options.Lockout.AllowedForNewUsers = true;
             options.Lockout.MaxFailedAccessAttempts = 5;
             options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(15);
-        }).AddEntityFrameworkStores<DelMedHjertetDbContext>()
+        }).AddRoles<IdentityRole>() // Admin (AD17). Tabellerne fandtes allerede fra skabelonen
+          .AddEntityFrameworkStores<DelMedHjertetDbContext>()
           .AddSignInManager()
           .AddDefaultTokenProviders();
 
@@ -51,6 +52,13 @@ public static class DependencyInjection
         services.AddScoped<UserCommandHandler>();
         services.AddScoped<GetMyProfileQueryHandler>();
         services.AddScoped<UpdateNameCommandHandler>();
+
+        // Admin. Rollen tjekkes i databasen af hver handler (AD4, AD5).
+        services.AddScoped<IUserRoles, IdentityUserRoles>();
+        services.AddScoped<IAdminUserQueries, AdminUserQueries>();
+        services.AddScoped<AdminRoleSync>();
+        services.AddScoped<ListUsersQueryHandler>();
+        services.AddScoped<DeleteUserCommandHandler>();
         return services;
     }
 
@@ -66,6 +74,11 @@ public static class DependencyInjection
         services.TryAddScoped<IReservationRepository, ReservationRepository>();
         services.AddScoped<ListActiveListingsQueryHandler>();
         services.AddScoped<ListMyListingsQueryHandler>();
+
+        // Admin. IUserRoles kommer fra AddRegistrationInfrastructure.
+        services.AddScoped<IAdminListingQueries, AdminListingQueries>();
+        services.AddScoped<ListAllListingsQueryHandler>();
+        services.AddScoped<RemoveListingCommandHandler>();
         return services;
     }
 

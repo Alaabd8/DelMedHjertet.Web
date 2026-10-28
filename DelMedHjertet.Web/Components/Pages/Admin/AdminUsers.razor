@@ -1,0 +1,124 @@
+@page "/admin/brugere"
+
+@inject AdminApiClient AdminClient
+
+<PageTitle>Admin – Brugere</PageTitle>
+
+<h1>Admin</h1>
+<AdminNav Current="brugere" />
+
+@if (deletion is { Succeeded: true })
+{
+    <div class="alert alert-success" role="status">Brugeren er slettet sammen med sine opslag og reservationer.</div>
+}
+else if (deletion is not null)
+{
+    <div class="alert alert-warning" role="status">@deletion.Error</div>
+}
+
+@* AD11: "Slet" viser først en bekræftelse. Formularen tegnes altid, så Blazor kan finde den ved POST (W9). *@
+<form method="post" @onsubmit="Delete" @formname="delete-user" class="admin-confirm-form">
+    <AntiforgeryToken />
+    @if (confirmUser is not null)
+    {
+        <input type="hidden" name="UserId" value="@confirmUser.Id" />
+        <div class="alert alert-warning admin-confirm" role="alert">
+            <p>Vil du slette <strong>@confirmUser.Name</strong> (@confirmUser.Email)? Kontoen, alle
+                @confirmUser.ListingCount opslag og alle reservationer slettes. Det kan ikke fortrydes.</p>
+            <button type="submit" class="share-button share-button-orange">Ja, slet</button>
+            <a class="share-button share-button-green" href="/admin/brugere?page=@PageNumber">Fortryd</a>
+        </div>
+    }
+</form>
+
+@if (result is null)
+{
+    <div class="alert alert-danger" role="alert">Brugerne kunne ikke hentes lige nu. Prøv igen senere.</div>
+}
+else if (result.Users.Count == 0)
+{
+    <p>Der er ingen brugere@(result.Page > 1 ? " på denne side" : "").</p>
+}
+else
+{
+    @* Al brugerens tekst vises som tekst. Aldrig MarkupString. *@
+    <table class="admin-table">
+        <thead>
+            <tr><th>Navn</th><th>E-mail</th><th>Opslag</th><th>Rolle</th><th></th></tr>
+        </thead>
+        <tbody>
+            @foreach (var user in result.Users)
+            {
+                <tr>
+                    <td>@user.Name</td>
+                    <td>@user.Email</td>
+                    <td>@user.ListingCount</td>
+                    <td>@(user.IsAdmin ? "Admin" : "Bruger")</td>
+                    <td>
+                        @* AD10: admins kan ikke slettes her. Serveren tjekker det igen. *@
+                        @if (!user.IsAdmin)
+                        {
+                            <a class="admin-action" href="/admin/brugere?page=@result.Page&slet=@user.Id">Slet</a>
+                        }
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+
+    <nav class="listing-pager" aria-label="Sider">
+        @if (result.HasPrevious)
+        {
+            <a class="share-button share-button-orange" href="/admin/brugere?page=@(result.Page - 1)">Forrige</a>
+        }
+        <span>Side @result.Page</span>
+        @if (result.HasNext)
+        {
+            <a class="share-button share-button-green" href="/admin/brugere?page=@(result.Page + 1)">Næste</a>
+        }
+    </nav>
+}
+
+@code {
+    private AdminUserPage? result;
+    private AdminUserSummary? confirmUser;
+    private DeleteUserResult? deletion;
+
+    [SupplyParameterFromQuery(Name = "page")]
+    private string? PageText { get; set; }
+
+    [SupplyParameterFromQuery(Name = "slet")]
+    private int? ConfirmId { get; set; }
+
+    [SupplyParameterFromForm(FormName = "delete-user")]
+    private int? UserId { get; set; }
+
+    [CascadingParameter]
+    private HttpContext HttpContext { get; set; } = default!;
+
+    private int PageNumber => int.TryParse(PageText, out var page) && page > 0 ? page : 1;
+
+    // Admin kommer fra login-cookien, aldrig fra formularen.
+    private string IdentityUserId => HttpContext.User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "";
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadAsync();
+        // Bekræftelsen vises kun for en bruger på den viste side, så navnet altid passer til id'et.
+        if (deletion is null)
+            confirmUser = result?.Users.FirstOrDefault(user => user.Id == ConfirmId && !user.IsAdmin);
+    }
+
+    private async Task LoadAsync() =>
+        result = await AdminClient.GetUsersAsync(IdentityUserId, PageNumber, HttpContext.RequestAborted);
+
+    private async Task Delete()
+    {
+        if (UserId is not int id)
+            return;
+
+        deletion = await AdminClient.DeleteUserAsync(IdentityUserId, id, HttpContext.RequestAborted);
+        confirmUser = null;
+        await LoadAsync(); // den slettede bruger forsvinder fra listen
+    }
+}

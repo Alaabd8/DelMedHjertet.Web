@@ -1,0 +1,9 @@
+<nav class="admin-nav" aria-label="Admin">
+    <a href="/admin" class="@(Current == "opslag" ? "active" : null)">Opslag</a>
+    <a href="/admin/brugere" class="@(Current == "brugere" ? "active" : null)">Brugere</a>
+</nav>
+
+@code {
+    [Parameter, EditorRequired]
+    public string Current { get; set; } = "";
+}

@@ -34,6 +34,10 @@
             <AuthorizeView>
                 <Authorized>
                     <a href="/Account/Manage">Min side</a>
+                    @* Kun pynt: menupunktet vises for admins. Siderne og API'et tjekker rollen selv (AD3, AD4). *@
+                    <AuthorizeView Roles="@DelMedHjertet.Infrastructure.Users.Roles.Admin" Context="admin">
+                        <a href="/admin">Admin</a>
+                    </AuthorizeView>
                     <hr />
                     <a href="/annoncer/opret">Opret annonce</a>
                     <a href="/foresporgsler/opret">Opret forespørgsel</a>

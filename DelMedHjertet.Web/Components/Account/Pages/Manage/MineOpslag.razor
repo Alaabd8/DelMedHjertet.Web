@@ -64,6 +64,7 @@ else if (mine is not null)
     {
         MyListingStatus.Reserved => $"Reserveret af {listing.CounterpartName}",
         MyListingStatus.GivenAway => $"Givet til {listing.CounterpartName}",
+        MyListingStatus.Removed => "Fjernet af admin", // AD7
         _ => listing.Type == DelMedHjertet.Domain.Listings.ListingType.Wanted ? "Søges" : "Ledig"
     };
 }
