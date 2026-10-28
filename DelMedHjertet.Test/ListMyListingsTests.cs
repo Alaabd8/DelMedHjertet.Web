@@ -53,6 +53,18 @@ public class ListMyListingsTests
     }
 
     [Fact]
+    public async Task RemovedByAdminIsShownAsRemoved() // AD7
+    {
+        var handler = Handler();
+        reserveret.Remove(); // har en aktiv reservation, men fjernet vinder
+
+        var mine = await handler.HandleAsync(OwnerIdentity);
+
+        Assert.Equal((MyListingStatus.Removed, (string?)null), Find(mine!, 2));
+        Assert.Equal((MyListingStatus.Available, (string?)null), Find(mine!, 1)); // de andre er uændrede
+    }
+
+    [Fact]
     public async Task AsksOnlyForTheLoggedInUsersListingsAndAtMost50() // MS10, beslutning 5
     {
         await Handler().HandleAsync(OwnerIdentity);

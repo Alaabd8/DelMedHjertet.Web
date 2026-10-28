@@ -44,6 +44,16 @@ public class Listing : EntityBase
         CreatedAtUtc = createdAtUtc;
     }
 
+    // Blød sletning (AD7, beslutning 4): opslaget får status Removed i stedet for at blive slettet, så der er spor af
+    // det. Hvem der må fjerne, afgøres i Application (AD4). Domænet kender ikke roller.
+    public void Remove()
+    {
+        if (Status == ListingStatus.Removed)
+            throw new InvalidOperationException("Opslaget er allerede fjernet.");
+
+        Status = ListingStatus.Removed;
+    }
+
     // Beskrivelse er frivillig. Tom tekst gemmes som "" og ikke som null.
     private static string ValidDescription(string? description)
     {

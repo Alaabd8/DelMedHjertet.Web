@@ -1,8 +1,8 @@
 ﻿@page "/Account/AccessDenied"
 
-<PageTitle>Access denied</PageTitle>
+<PageTitle>Ingen adgang</PageTitle>
 
-<header>
-    <h1 class="text-danger">Access denied</h1>
-    <p class="text-danger">You do not have access to this resource.</p>
-</header>
+@* AD3, AD16: hvis en logget ind bruger uden rollen åbner en admin-side. *@
+<h1>Ingen adgang</h1>
+<p>Du har ikke adgang til denne side.</p>
+<a class="share-button share-button-green" href="/">Til forsiden</a>

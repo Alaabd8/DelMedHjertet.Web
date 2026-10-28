@@ -22,6 +22,11 @@
         eller har på dine annoncer.</p>
 </div>
 
+@if (isAdmin)
+{
+    <div class="alert alert-info" role="status">@AdminMessage</div> @* Q3 *@
+}
+
 @if (error is not null)
 {
     <div class="alert alert-danger" role="alert">@error</div>
@@ -32,7 +37,8 @@
         <EditForm Model="Input" FormName="delete-user" OnValidSubmit="OnValidSubmitAsync" method="post">
             <DataAnnotationsValidator />
             <ValidationSummary class="text-danger" role="alert" />
-            @if (requirePassword)
+            @* Formularen tegnes altid (W9). Admins ser ikke feltet og knappen, og serveren afviser dem igen (Q3). *@
+            @if (requirePassword && !isAdmin)
             {
                 <div class="form-floating mb-3">
                     <InputText type="password" @bind-Value="Input.Password" id="Input.Password" class="form-control has-toggle" autocomplete="current-password" aria-required="true" placeholder="Adgangskode" />
@@ -40,7 +46,10 @@
                     <label for="Input.Password">Din adgangskode</label>
                 </div>
             }
-            <button class="w-100 btn btn-lg btn-danger" type="submit">Slet min konto for altid</button>
+            @if (!isAdmin)
+            {
+                <button class="w-100 btn btn-lg btn-danger" type="submit">Slet min konto for altid</button>
+            }
         </EditForm>
     </div>
 </div>
@@ -49,6 +58,10 @@
     private string? error;
     private ApplicationUser? user;
     private bool requirePassword;
+    private bool isAdmin;
+
+    private const string AdminMessage =
+        "Du er admin og kan ikke slette din konto her. Bed ejeren om først at fjerne dig fra admin-listen.";
 
     [CascadingParameter]
     private HttpContext HttpContext { get; set; } = default!;
@@ -67,6 +80,8 @@
             return;
         }
         requirePassword = await UserManager.HasPasswordAsync(user);
+        // Q3, AD10: spørger databasen og ikke cookien, så rollen er den aktuelle.
+        isAdmin = await UserManager.IsInRoleAsync(user, Roles.Admin);
     }
 
     private async Task OnValidSubmitAsync()
@@ -76,6 +91,11 @@
             RedirectManager.RedirectToInvalidUser(UserManager, HttpContext);
             return;
         }
+
+        // Q3: en admin kan ikke slette sig selv her, ligesom på admin-siden (AD10). Ellers kan den sidste admin
+        // forsvinde. Tjekkes før adgangskoden, så forsøget ikke tæller i lockout.
+        if (isAdmin)
+            return; // beskeden står allerede på siden
 
         // MS8: sletning kræver adgangskoden, så en stjålet cookie alene ikke kan slette kontoen.
         // P1: forkerte forsøg tæller i samme lockout som login.

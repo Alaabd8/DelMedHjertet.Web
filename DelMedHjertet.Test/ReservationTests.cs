@@ -115,6 +115,50 @@ public class ReservationTests
     }
 
     [Fact]
+    public void AdminCancelIsRecordedAsAdmin() // AD7
+    {
+        var reservation = Reservation.Create(Listing(), OtherUserId, Now);
+
+        reservation.CancelByAdmin(Later);
+
+        Assert.Equal(ReservationStatus.Cancelled, reservation.Status);
+        Assert.Equal(CancelledBy.Admin, reservation.CancelledBy);
+        Assert.Equal(Later, reservation.CancelledAtUtc);
+    }
+
+    [Fact]
+    public void AdminCannotCancelPickedUpOrCancelled()
+    {
+        var pickedUp = Reservation.Create(Listing(), OtherUserId, Now);
+        pickedUp.MarkPickedUp(OwnerId, OwnerId, Later);
+        var cancelled = Reservation.Create(Listing(), OtherUserId, Now);
+        cancelled.Cancel(OtherUserId, OwnerId, Later);
+
+        Assert.Throws<InvalidOperationException>(() => pickedUp.CancelByAdmin(Later));
+        Assert.Throws<InvalidOperationException>(() => cancelled.CancelByAdmin(Later));
+        Assert.Equal(ReservationStatus.PickedUp, pickedUp.Status);
+        Assert.Equal(CancelledBy.Reserver, cancelled.CancelledBy); // den første annullering står stadig
+    }
+
+    [Fact]
+    public void AdminCancelRejectsTimeThatIsNotUtc()
+    {
+        var reservation = Reservation.Create(Listing(), OtherUserId, Now);
+
+        Assert.Throws<ArgumentException>(() => reservation.CancelByAdmin(new DateTime(2026, 9, 30, 12, 0, 0)));
+        Assert.Equal(ReservationStatus.Active, reservation.Status);
+    }
+
+    [Fact]
+    public void CannotReserveRemovedListing() // AD7
+    {
+        var listing = Listing();
+        listing.Remove();
+
+        Assert.Throws<ArgumentException>(() => Reservation.Create(listing, OtherUserId, Now));
+    }
+
+    [Fact]
     public void OwnerCanMarkAsPickedUp() // MA4
     {
         var reservation = Reservation.Create(Listing(), OtherUserId, Now);

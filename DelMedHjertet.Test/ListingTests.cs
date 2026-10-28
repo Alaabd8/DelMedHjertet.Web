@@ -122,4 +122,29 @@ public class ListingTests
         var listing = Create(description: "<script>alert(1)</script>");
         Assert.Equal("<script>alert(1)</script>", listing.Description);
     }
+
+    [Fact]
+    public void RemoveSetsStatusRemoved() // AD7
+    {
+        var listing = Create();
+
+        listing.Remove();
+
+        Assert.Equal(ListingStatus.Removed, listing.Status);
+    }
+
+    [Fact]
+    public void CannotRemoveTwice()
+    {
+        var listing = Create();
+        listing.Remove();
+
+        Assert.Throws<InvalidOperationException>(listing.Remove);
+        Assert.Equal(ListingStatus.Removed, listing.Status);
+    }
+
+    [Fact]
+    public void StatusCannotBeChangedFromOutside() =>
+        // Kun konstruktøren og Remove() kan sætte status, så "Fjernet" ikke kan omgås.
+        Assert.False(typeof(Listing).GetProperty(nameof(Listing.Status))!.SetMethod!.IsPublic);
 }

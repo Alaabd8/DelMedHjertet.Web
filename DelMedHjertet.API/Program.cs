@@ -1,6 +1,7 @@
 using DelMedHjertet.Infrastructure;
 using DelMedHjertet.Infrastructure.ApiTokens;
 using DelMedHjertet.Infrastructure.Data;
+using DelMedHjertet.Infrastructure.Users;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
@@ -32,10 +33,13 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             RequireSignedTokens = true,
             IssuerSigningKey = new SymmetricSecurityKey(signingKey),
             ValidAlgorithms = [SecurityAlgorithms.HmacSha256], // afviser fx "alg": "none"
-            NameClaimType = JwtRegisteredClaimNames.Sub
+            NameClaimType = JwtRegisteredClaimNames.Sub,
+            RoleClaimType = "role" // AD3: Web sætter "role": "Admin" i tokenet for admins
         };
     });
-builder.Services.AddAuthorization();
+// AD3: første dør for admin. Handlerne tjekker rollen igen i databasen (AD4, AD5).
+builder.Services.AddAuthorizationBuilder()
+    .AddPolicy("admin", policy => policy.RequireAuthenticatedUser().RequireRole(Roles.Admin));
 
 builder.Services.AddRegistrationInfrastructure(
     builder.Configuration.GetConnectionString("DefaultConnection")
@@ -83,6 +87,17 @@ builder.Services.AddRateLimiter(options =>
             _ => new FixedWindowRateLimiterOptions
             {
                 PermitLimit = 20,
+                Window = TimeSpan.FromHours(1),
+                QueueLimit = 0,
+                AutoReplenishment = true
+            }));
+    // AD15: højst 100 admin-kald i timen pr. admin, så en stjålet admin-konto ikke kan fjerne alt på kort tid.
+    options.AddPolicy("admin", context =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            context.User.FindFirst(JwtRegisteredClaimNames.Sub)?.Value ?? "anonymous",
+            _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 100,
                 Window = TimeSpan.FromHours(1),
                 QueueLimit = 0,
                 AutoReplenishment = true

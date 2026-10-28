@@ -1,5 +1,6 @@
 using DelMedHjertet.Application.Reservations;
 using DelMedHjertet.Application.Users;
+using DelMedHjertet.Domain.Listings;
 using DelMedHjertet.Domain.Reservations;
 
 namespace DelMedHjertet.Application.Listings;
@@ -27,6 +28,14 @@ public class ListMyListingsQueryHandler(
         var result = new List<MyListingSummary>(mine.Count);
         foreach (var listing in mine)
         {
+            // AD7: ejeren ser, at admin har fjernet opslaget. Reservationen er ikke længere relevant.
+            if (listing.Status == ListingStatus.Removed)
+            {
+                result.Add(new MyListingSummary(listing.Id, listing.Type, listing.Title, listing.City,
+                    listing.CreatedAtUtc, MyListingStatus.Removed, null));
+                continue;
+            }
+
             // Højst én reservation pr. annonce er aktiv eller afhentet (det filtrerede indeks), så der er højst én.
             var current = await reservations.GetCurrentForListingAsync(listing.Id, cancellationToken);
             var status = current?.Status switch

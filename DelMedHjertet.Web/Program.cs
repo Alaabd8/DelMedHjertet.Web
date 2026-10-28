@@ -1,6 +1,8 @@
 using DelMedHjertet.Infrastructure;
 using DelMedHjertet.Infrastructure.ApiTokens;
+using DelMedHjertet.Web.Admin;
 using DelMedHjertet.Web.ApiTokens;
+using Microsoft.AspNetCore.Authentication;
 using DelMedHjertet.Web.Listings;
 using DelMedHjertet.Web.Reservations;
 using DelMedHjertet.Web.Users;
@@ -39,6 +41,26 @@ builder.Services.ConfigureApplicationCookie(options =>
     options.ExpireTimeSpan = TimeSpan.FromHours(8);
     options.SlidingExpiration = false;
     options.LoginPath = "/Account/Login";
+
+    // AD13: en admin-session holder højst 1 time fra login. Login-tidspunktet gemmes i cookien første gang, fordi
+    // IssuedUtc nulstilles, hver gang sikkerhedsstemplet tjekkes. Stempel-tjekket (G5, P2) skal stadig køre først.
+    var stampCheck = options.Events.OnValidatePrincipal;
+    var adminMaxAge = AdminSession.MaxAge(builder.Configuration.GetValue<int?>("Admin:MaxSessionMinutes"));
+    options.Events.OnSigningIn = context =>
+    {
+        context.Properties.Items.TryAdd(AdminSession.SignedInKey, DateTimeOffset.UtcNow.ToString("O"));
+        return Task.CompletedTask;
+    };
+    options.Events.OnValidatePrincipal = async context =>
+    {
+        await stampCheck(context);
+        if (context.Principal is not null && AdminSession.IsExpired(context.Principal, context.Properties,
+                DateTimeOffset.UtcNow, adminMaxAge))
+        {
+            context.RejectPrincipal();
+            await context.HttpContext.SignOutAsync(IdentityConstants.ApplicationScheme);
+        }
+    };
 });
 
 // Rate limiting pr. IP-adresse i Web, fordi API'et kun ser Web-serverens IP:
@@ -51,6 +73,8 @@ builder.Services.AddRateLimiter(options =>
     {
         var message = IsListPage(context.HttpContext.Request)
             ? "For mange visninger på kort tid. Vent et minut og prøv igen."
+            : IsAdminForm(context.HttpContext.Request)
+                ? "For mange admin-handlinger på kort tid. Vent et minut og prøv igen."
             : IsAccountForm(context.HttpContext.Request)
                 ? "For mange forsøg på Min side. Vent et minut og prøv igen."
                 : "For mange loginforsøg. Vent et minut og prøv igen.";
@@ -67,7 +91,8 @@ builder.Services.AddRateLimiter(options =>
             return FixedWindowPerMinute($"login:{ip}", 10);
         if (IsListPage(context.Request))
             return FixedWindowPerMinute($"list:{ip}", 60);
-        if (IsAccountForm(context.Request))
+        // AD15: admin-formularerne deler kvoten med Min side.
+        if (IsAccountForm(context.Request) || IsAdminForm(context.Request))
             return FixedWindowPerMinute($"account:{ip}", 10);
         return RateLimitPartition.GetNoLimiter("other");
     });
@@ -76,6 +101,11 @@ builder.Services.AddRateLimiter(options =>
     static bool IsAccountForm(HttpRequest request) =>
         HttpMethods.IsPost(request.Method)
         && request.Path.StartsWithSegments("/Account/Manage", StringComparison.OrdinalIgnoreCase);
+
+    // Fjern opslag og slet bruger (AD15).
+    static bool IsAdminForm(HttpRequest request) =>
+        HttpMethods.IsPost(request.Method)
+        && request.Path.StartsWithSegments("/admin", StringComparison.OrdinalIgnoreCase);
 
     // Begge lister deler kvoten "list:{ip}", så man ikke kan fordoble ved at skifte mellem dem (SL6, beslutning 2).
     static bool IsListPage(HttpRequest request) =>
@@ -106,10 +136,20 @@ builder.Services.AddSingleton(new ApiTokenIssuer(apiTokenKey, TimeProvider.Syste
 builder.Services.AddHttpClient<ListingApiClient>(client => client.BaseAddress = apiBaseUrl);
 builder.Services.AddHttpClient<MeApiClient>(client => client.BaseAddress = apiBaseUrl);
 builder.Services.AddHttpClient<ReservationApiClient>(client => client.BaseAddress = apiBaseUrl);
+builder.Services.AddHttpClient<AdminApiClient>(client => client.BaseAddress = apiBaseUrl);
 
 builder.Services.AddSingleton<IEmailSender<ApplicationUser>, IdentityNoOpEmailSender>();
 
 var app = builder.Build();
+
+// AD17, AD18: listen med admins' konto-id'er læses kun her (user secrets under udvikling, Key Vault eller
+// miljøvariabler i produktion) og gives videre. Listen bestemmer alt: på listen giver rollen, ikke på listen fjerner
+// den. Q1: id'er og ikke e-mails, fordi e-mails ikke bekræftes.
+await using (var scope = app.Services.CreateAsyncScope())
+{
+    var adminUserIds = builder.Configuration.GetSection("Admin:UserIds").Get<string[]>() ?? [];
+    await scope.ServiceProvider.GetRequiredService<AdminRoleSync>().SyncAsync(adminUserIds);
+}
 
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
