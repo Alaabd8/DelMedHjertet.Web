@@ -8,7 +8,8 @@
 4. [Klassediagram](diagrammer/klassediagram.md): udvalgte klasser fra implementeringen.
 5. [Reservationsforløb](diagrammer/reservationsforloeb.md): samarbejde mellem lagene.
 6. [CI og test](ci-og-test.md): eksisterende GitHub Actions og testbeviser.
-7. [AI og refleksion](ai-og-refleksion.md): dokumentation af egne valg.
+7. [NuGet-opdateringer](nuget-opdateringer.md): vedligeholdelse og krav før merge.
+8. [AI og refleksion](ai-og-refleksion.md): dokumentation af egne valg.
 
 ## Specifikationer pr. funktion
 

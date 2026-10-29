@@ -21,3 +21,7 @@ Automatiske tests skal følge repositoryets instruktion om fokus på forretnings
 | Flere opslag reserveres parallelt af samme bruger | Grænsen på tre undersøges | Ikke kørt |
 
 Brug testkonti og registrér commit, dato, miljø, handling, forventning og faktisk resultat. De enkelte funktionsdokumenter indeholder historiske afprøvninger; de skal ikke forveksles med en ny kørsel på den aktuelle kode.
+
+## NuGet før merge
+
+Se [NuGet-opdateringspolitikken](nuget-opdateringer.md). Dependabot foreslår opdateringer på hverdage. Opdaterings-PR'er bygges og testes af det eksisterende workflow. Major-opdateringer skal vurderes for kompatibilitet, og udsættelser skal begrundes. Automatisk merge og branch protection aktiveres ikke af konfigurationen.
