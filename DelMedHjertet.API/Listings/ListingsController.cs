@@ -11,7 +11,7 @@ namespace DelMedHjertet.API.Listings;
 [Route("api/listings")]
 [Authorize] // uden gyldigt token svarer API'et 401, før controlleren kører (A15). listerne og Get er undtaget med [AllowAnonymous]
 public class ListingsController(
-    CreateListingCommandHandler handler,
+    CreateListingCommandHandler createListing,
     GetListingQueryHandler getListing,
     ListActiveListingsQueryHandler listActive,
     ILogger<ListingsController> logger) : ControllerBase
@@ -100,7 +100,7 @@ public class ListingsController(
 
         try
         {
-            var result = await handler.HandleAsync(identityUserId, type, command, cancellationToken);
+            var result = await createListing.HandleAsync(identityUserId, type, command, cancellationToken);
             if (!result.Succeeded)
                 return BadRequest(result);
 
