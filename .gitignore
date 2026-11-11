@@ -361,3 +361,6 @@ MigrationBackup/
 
 # Fody - auto-generated XML schema
 FodyWeavers.xsd
+
+# Local Claude Code report-writing skill (not part of application source)
+.claude/skills/teknisk-rapport/
