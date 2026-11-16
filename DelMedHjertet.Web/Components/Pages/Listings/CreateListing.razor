@@ -47,8 +47,8 @@
                     <ValidationMessage For="() => Input.Title" class="text-danger" />
                 </div>
                 <div class="form-floating mb-3">
-                    <InputTextArea @bind-Value="Input.Description" id="Input.Description" class="form-control"
-                                   style="height: 140px" maxlength="@Listing.MaxDescriptionLength"
+                    <InputTextArea @bind-Value="Input.Description" id="Input.Description" class="form-control listing-description"
+                                   maxlength="@Listing.MaxDescriptionLength"
                                    placeholder="Beskrivelse" aria-describedby="description-help" />
                     <label for="Input.Description">Beskrivelse (frivillig)</label>
                     <small id="description-help" class="text-muted">@text.DescriptionHelp</small>

@@ -63,6 +63,9 @@ builder.Services.ConfigureApplicationCookie(options =>
     };
 });
 
+// ZAP Z2: antiforgery-cookien sendes kun over HTTPS, ligesom login-cookien. Standarden kræver ikke Secure.
+builder.Services.AddAntiforgery(options => options.Cookie.SecurePolicy = CookieSecurePolicy.Always);
+
 // Rate limiting pr. IP-adresse i Web, fordi API'et kun ser Web-serverens IP:
 // login-forsøg højst 10 i minuttet (L5), listerne "Gives væk" og "Søges" højst 60 i minuttet tilsammen (GV9, SL6),
 // og formularerne på Min side højst 10 i minuttet (MS13), så den nuværende adgangskode ikke kan gættes.
@@ -162,6 +165,17 @@ else
     // The default HSTS value is 30 days. You may want to change this for production scenarios, see https://aka.ms/aspnetcore-hsts.
     app.UseHsts();
 }
+// ZAP Z3: browseren må ikke gætte indholdstypen (MIME-sniffing). Gælder alle svar, også filer og fejlsider.
+// ZAP Z1: CSP tillader kun egne filer, ingen inline-scripts eller -styles. Dybdeforsvar mod XSS. data: er til
+// Bootstraps ikoner. Derfor er der ingen <ImportMap /> i App.razor og ingen style="" i siderne.
+app.Use((context, next) =>
+{
+    context.Response.Headers.XContentTypeOptions = "nosniff";
+    context.Response.Headers.ContentSecurityPolicy =
+        "default-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'; " +
+        "frame-ancestors 'self'";
+    return next(context);
+});
 app.UseStatusCodePagesWithReExecute("/not-found", createScopeForStatusCodePages: true);
 app.UseHttpsRedirection();
 app.UseRateLimiter();
@@ -169,8 +183,9 @@ app.UseRateLimiter();
 app.UseAntiforgery();
 
 app.MapStaticAssets();
+// Blazor's egen CSP-header (kun frame-ancestors) slås fra, fordi vores CSP ovenfor allerede har frame-ancestors 'self'.
 app.MapRazorComponents<App>()
-    .AddInteractiveServerRenderMode();
+    .AddInteractiveServerRenderMode(options => options.ContentSecurityFrameAncestorsPolicy = null);
 
 // Add additional endpoints required by the Identity /Account Razor components.
 app.MapAdditionalIdentityEndpoints();
