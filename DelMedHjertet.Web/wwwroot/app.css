@@ -160,6 +160,9 @@ body:has(.menu-drawer[open]) { overflow: hidden; }
 .nav-pills .nav-link { color: var(--green); }
 .nav-pills .nav-link.active, .nav-pills .show > .nav-link { background-color: var(--green); color: white; }
 
+/* Opret opslag: højden på beskrivelsen ligger her og ikke i style="", fordi CSP blokerer inline-styles (ZAP Z1) */
+.form-floating > .listing-description { height: 140px; }
+
 /* Admin */
 .admin-nav { display: flex; gap: 8px; margin: 8px 0 20px; }
 .admin-nav a { padding: 6px 14px; border-radius: 999px; color: var(--green); text-decoration: none; border: 1px solid var(--line); }
