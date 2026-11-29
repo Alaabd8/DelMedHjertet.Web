@@ -6,8 +6,8 @@ using Microsoft.IdentityModel.JsonWebTokens;
 
 namespace DelMedHjertet.API.Users;
 
-// Den indloggede brugers egen profil. Adressen har intet bruger-id: brugeren kommer altid fra tokenet, så man kan
-// ikke spørge efter eller ændre en andens profil (MS5, IDOR).
+// Brugeren kommer altid fra tokenet, og adressen har intet bruger-id, så man ikke kan se eller ændre en
+// andens profil (MS5, IDOR).
 [ApiController]
 [Route("api/me")]
 [Authorize] // MS1

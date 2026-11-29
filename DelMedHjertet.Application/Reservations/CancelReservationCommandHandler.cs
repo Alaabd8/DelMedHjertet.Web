@@ -25,8 +25,7 @@ public class CancelReservationCommandHandler(
         if (reservation is null)
             return CancelReservationResult.NotFound; // AR8
 
-        // AR4: kun den, der reserverede, og ejeren. Alle andre får samme svar som "ingen reservation".
-        // Reservation.Cancel tjekker det samme igen (dybdeforsvar).
+        // AR4: kun den, der reserverede, og ejeren. Alle andre får samme svar. Reservation.Cancel tjekker igen.
         if (user.Id != reservation.ReservedById && user.Id != listing.OwnerId)
             return CancelReservationResult.NotFound;
 
@@ -37,8 +36,7 @@ public class CancelReservationCommandHandler(
         }
         catch (ReservationChangedException)
         {
-            // X1: den anden part annullerede i samme øjeblik og nåede først. Databasen afgjorde det, og historikken
-            // viser den, der faktisk annullerede. For denne bruger er der nu ingen aktiv reservation (AR8).
+            // X1: den anden part annullerede i samme øjeblik og nåede først (AR8).
             return CancelReservationResult.NotFound;
         }
 

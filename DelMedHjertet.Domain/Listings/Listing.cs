@@ -44,10 +44,8 @@ public class Listing : EntityBase
         CreatedAtUtc = createdAtUtc;
     }
 
-    // Ejeren retter sit opslag (RS4, RS6). Samme regler som ved oprettelse. Alt tjekkes, før noget ændres, så en fejl
-    // ikke efterlader et halvt rettet opslag. Ejer, type, status og tidspunkt kan ikke ændres her (RS3). Et fjernet
-    // opslag kan ikke rettes (RS9). Om opslaget er reserveret (RS5), og hvem der er ejer (RS2), afgøres i Application,
-    // fordi Listing ikke kender reservationer eller login.
+    // Samme regler som ved oprettelse. Ejer, type og status kan ikke ændres (RS3), og et fjernet opslag kan ikke
+    // rettes (RS9). Ejerskab og reservation tjekkes i Application (RS2, RS5).
     public void Edit(string title, string? description, ListingCategory category, string city)
     {
         if (Status != ListingStatus.Active)
@@ -65,8 +63,7 @@ public class Listing : EntityBase
         City = validCity;
     }
 
-    // Blød sletning (AD7, beslutning 4): opslaget får status Removed i stedet for at blive slettet, så der er spor af
-    // det. Hvem der må fjerne, afgøres i Application (AD4). Domænet kender ikke roller.
+    // Blød sletning (AD7): status Removed i stedet for at slette, så der er spor af det. Rollen tjekkes i Application.
     public void Remove()
     {
         if (Status == ListingStatus.Removed)
@@ -75,7 +72,6 @@ public class Listing : EntityBase
         Status = ListingStatus.Removed;
     }
 
-    // Beskrivelse er frivillig. Tom tekst gemmes som "" og ikke som null.
     private static string ValidDescription(string? description)
     {
         var trimmed = description?.Trim() ?? "";
@@ -85,7 +81,6 @@ public class Listing : EntityBase
         return trimmed;
     }
 
-    // Trimmer først og tjekker derefter længden, så mellemrum ikke tæller med.
     private static string ValidText(string? value, int min, int max, string label, string paramName)
     {
         var trimmed = value?.Trim() ?? "";

@@ -2,7 +2,7 @@ using System.Globalization;
 
 namespace DelMedHjertet.Web.Listings;
 
-// Databasen gemmer UTC. Brugeren ser dansk dato, fx "28. september 2026". Bruges af både listen og detaljesiden.
+// Databasen gemmer UTC. Brugeren ser dansk dato, fx "28. september 2026".
 public static class ListingDateText
 {
     private static readonly CultureInfo DanishCulture = CultureInfo.GetCultureInfo("da-DK");

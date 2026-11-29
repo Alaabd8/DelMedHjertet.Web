@@ -94,8 +94,7 @@ public class CreateListingTests
     {
         var result = await Handler().HandleAsync(AlaaIdentityId, ListingType.Offer, new CreateListingCommand());
 
-        // Titel, kategori og by. Beskrivelse er frivillig.
-        Assert.Equal(3, result.Errors.Length);
+        Assert.Equal(3, result.Errors.Length); // titel, kategori og by
     }
 
     [Fact]

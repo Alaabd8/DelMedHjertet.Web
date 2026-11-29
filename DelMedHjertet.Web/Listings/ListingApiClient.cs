@@ -34,7 +34,6 @@ public class ListingApiClient(HttpClient client, ApiTokenIssuer tokens, ILogger<
         }
     }
 
-    // Visning kræver ikke login, så der sendes intet token med.
     // "Mine opslag" (MS9). Kun den indloggede brugers egne. Returnerer null, hvis noget går galt.
     public async Task<IReadOnlyList<MyListingSummary>?> GetMineAsync(string identityUserId,
         CancellationToken cancellationToken = default)

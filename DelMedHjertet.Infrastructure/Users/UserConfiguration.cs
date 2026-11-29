@@ -4,7 +4,6 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace DelMedHjertet.Infrastructure.Users;
 
-// Al databaseopsætning for brugerprofilen samlet ét sted, ligesom ListingConfiguration.
 public class UserConfiguration : IEntityTypeConfiguration<User>
 {
     public void Configure(EntityTypeBuilder<User> entity)

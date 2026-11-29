@@ -20,7 +20,7 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>
     {
         options.MapInboundClaims = false; // behold "sub" som "sub"
-        options.TokenValidationParameters = new TokenValidationParameters // tokenets indhold valideres, så kun Web kan udstede gyldige tokens
+        options.TokenValidationParameters = new TokenValidationParameters // kun Web kan udstede gyldige tokens
         {
             ValidateIssuer = true,
             ValidIssuer = ApiTokenSettings.Issuer,
@@ -69,8 +69,7 @@ builder.Services.AddRateLimiter(options =>
                 QueueLimit = 0,
                 AutoReplenishment = true
             }));
-    // RS12: højst 30 rettelser og sletninger af egne opslag i timen pr. bruger tilsammen. Egen kvote, så rettelser
-    // ikke spiser af de 10 nye opslag i timen.
+    // RS12: højst 30 rettelser og sletninger i timen pr. bruger. Egen kvote, adskilt fra Opret.
     options.AddPolicy("edit-listing", context =>
         RateLimitPartition.GetFixedWindowLimiter(
             context.User.FindFirst(JwtRegisteredClaimNames.Sub)?.Value ?? "anonymous",
@@ -81,7 +80,7 @@ builder.Services.AddRateLimiter(options =>
                 QueueLimit = 0,
                 AutoReplenishment = true
             }));
-    // RV9: højst 20 reservationsforsøg i timen pr. bruger (også mislykkede tæller). Brugeren kendes fra tokenets "sub".
+    // RV9: højst 20 reservationsforsøg i timen pr. bruger. Også mislykkede tæller.
     options.AddPolicy("reserve", context =>
         RateLimitPartition.GetFixedWindowLimiter(
             context.User.FindFirst(JwtRegisteredClaimNames.Sub)?.Value ?? "anonymous",
@@ -114,9 +113,8 @@ builder.Services.AddRateLimiter(options =>
                 QueueLimit = 0,
                 AutoReplenishment = true
             }));
-    // R1: de åbne visninger (liste og detaljer) højst 300 kald i minuttet pr. IP, så API'et ikke kan hentes uden grænse
-    // uden om Web. Web's kald kommer alle fra Web-serverens IP og deler derfor denne kvote, så den er sat højere end
-    // Web's egen grænse på 60 pr. besøgende. Den rigtige løsning i drift er, at kun Web kan nå API'et.
+    // R1: de åbne visninger højst 300 kald i minuttet pr. IP. Web's kald deler Web-serverens IP, derfor højere end
+    // Web's grænse på 60 pr. besøgende. I drift bør kun Web kunne nå API'et.
     options.AddPolicy("public-read", context =>
         RateLimitPartition.GetFixedWindowLimiter(
             context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
@@ -138,8 +136,7 @@ if (app.Environment.IsDevelopment())
     await db.Database.MigrateAsync();
 }
 
-// RS15: en for stor forespørgsel ([RequestSizeLimit]) giver 413 og ikke 500. Fejlhåndteringen bruger undtagelsens egen
-// statuskode, når det er en BadHttpRequestException. Alle andre fejl giver stadig 500 uden interne detaljer.
+// RS15: en for stor forespørgsel giver 413 og ikke 500. Alle andre fejl giver stadig 500 uden detaljer.
 app.UseExceptionHandler(new ExceptionHandlerOptions
 {
     StatusCodeSelector = exception => exception is BadHttpRequestException badRequest
@@ -150,8 +147,7 @@ if (app.Environment.IsDevelopment()) app.MapOpenApi();
 app.UseHttpsRedirection();
 app.UseAuthentication();
 app.UseAuthorization();
-// Efter login-tjekket: rate limiting pr. bruger kræver, at brugeren er kendt, og kald uden token
-// afvises med 401, før de bruger af nogens kvote.
+// Efter login-tjekket, så kald uden token afvises med 401, før de bruger af nogens kvote.
 app.UseRateLimiter();
 app.MapControllers();
 app.Run();

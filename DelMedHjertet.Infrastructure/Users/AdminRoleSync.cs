@@ -3,10 +3,9 @@ using Microsoft.Extensions.Logging;
 
 namespace DelMedHjertet.Infrastructure.Users;
 
-// Kører ved opstart (AD17). Får listen med konto-id'er givet ind af Program.cs og ved ikke, hvor den kommer fra (AD18).
-// Q1: listen indeholder kontoens id (IdentityUserId) og ikke e-mailen. E-mails bekræftes ikke i appen, så den, der
-// oprettede en konto med en e-mail fra listen, ville blive admin. Et id er tilfældigt og kan ikke genskabes af en anden,
-// heller ikke hvis den rigtige konto slettes.
+// Kører ved opstart (AD17). Listen med konto-id'er kommer fra Program.cs (AD18).
+// Q1: id'er og ikke e-mails, fordi e-mails ikke bekræftes. Ellers kunne den, der opretter en konto med en
+// e-mail fra listen, blive admin.
 public class AdminRoleSync(
     UserManager<ApplicationUser> users,
     RoleManager<IdentityRole> roles,

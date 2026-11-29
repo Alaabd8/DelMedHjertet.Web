@@ -1,7 +1,6 @@
 namespace DelMedHjertet.Domain.Reservations;
 
-// Hvem annullerede? En rolle siger det samme som et bruger-id, uden en ny fremmednøgle til brugerne (AR6).
-// Hvilken admin det var, står i revisionsloggen (AD12).
+// En rolle i stedet for et bruger-id, så der ikke kommer en ny fremmednøgle til brugerne (AR6).
 public enum CancelledBy
 {
     Reserver = 1,

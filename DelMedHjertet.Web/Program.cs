@@ -8,7 +8,6 @@ using DelMedHjertet.Web.Reservations;
 using DelMedHjertet.Web.Users;
 using DelMedHjertet.Web.Components;
 using DelMedHjertet.Web.Components.Account;
-using DelMedHjertet.Infrastructure.Data;
 using DelMedHjertet.Infrastructure.Users;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.AspNetCore.Identity;
@@ -18,7 +17,6 @@ using System.Threading.RateLimiting;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Add services to the container.
 builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();
 
@@ -66,9 +64,8 @@ builder.Services.ConfigureApplicationCookie(options =>
 // ZAP Z2: antiforgery-cookien sendes kun over HTTPS, ligesom login-cookien. Standarden kræver ikke Secure.
 builder.Services.AddAntiforgery(options => options.Cookie.SecurePolicy = CookieSecurePolicy.Always);
 
-// Rate limiting pr. IP-adresse i Web, fordi API'et kun ser Web-serverens IP:
-// login-forsøg højst 10 i minuttet (L5), listerne "Gives væk" og "Søges" højst 60 i minuttet tilsammen (GV9, SL6),
-// og formularerne på Min side højst 10 i minuttet (MS13), så den nuværende adgangskode ikke kan gættes.
+// Rate limiting pr. IP i Web, fordi API'et kun ser Web-serverens IP: login 10/min (L5), listerne 60/min
+// tilsammen (GV9, SL6), Min side og admin 10/min (MS13, AD15).
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
@@ -145,16 +142,14 @@ builder.Services.AddSingleton<IEmailSender<ApplicationUser>, IdentityNoOpEmailSe
 
 var app = builder.Build();
 
-// AD17, AD18: listen med admins' konto-id'er læses kun her (user secrets under udvikling, Key Vault eller
-// miljøvariabler i produktion) og gives videre. Listen bestemmer alt: på listen giver rollen, ikke på listen fjerner
-// den. Q1: id'er og ikke e-mails, fordi e-mails ikke bekræftes.
+// AD17, AD18: listen med admins' konto-id'er læses kun her og gives videre. Listen bestemmer alt.
+// Q1: id'er og ikke e-mails, fordi e-mails ikke bekræftes.
 await using (var scope = app.Services.CreateAsyncScope())
 {
     var adminUserIds = builder.Configuration.GetSection("Admin:UserIds").Get<string[]>() ?? [];
     await scope.ServiceProvider.GetRequiredService<AdminRoleSync>().SyncAsync(adminUserIds);
 }
 
-// Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
 {
     app.UseMigrationsEndPoint();
@@ -162,12 +157,10 @@ if (app.Environment.IsDevelopment())
 else
 {
     app.UseExceptionHandler("/Error", createScopeForErrors: true);
-    // The default HSTS value is 30 days. You may want to change this for production scenarios, see https://aka.ms/aspnetcore-hsts.
     app.UseHsts();
 }
-// ZAP Z3: browseren må ikke gætte indholdstypen (MIME-sniffing). Gælder alle svar, også filer og fejlsider.
-// ZAP Z1: CSP tillader kun egne filer, ingen inline-scripts eller -styles. Dybdeforsvar mod XSS. data: er til
-// Bootstraps ikoner. Derfor er der ingen <ImportMap /> i App.razor og ingen style="" i siderne.
+// Z3: browseren må ikke gætte indholdstypen (nosniff). Z1: CSP tillader kun egne filer, ingen inline-scripts
+// eller -styles (dybdeforsvar mod XSS). Derfor ingen <ImportMap /> og ingen style="". data: er til Bootstrap.
 app.Use((context, next) =>
 {
     context.Response.Headers.XContentTypeOptions = "nosniff";
@@ -187,7 +180,6 @@ app.MapStaticAssets();
 app.MapRazorComponents<App>()
     .AddInteractiveServerRenderMode(options => options.ContentSecurityFrameAncestorsPolicy = null);
 
-// Add additional endpoints required by the Identity /Account Razor components.
 app.MapAdditionalIdentityEndpoints();
 
 app.Run();

@@ -41,8 +41,7 @@ public class RemoveListingCommandHandler(
         }
         catch (ReservationChangedException)
         {
-            // X1: en af parterne annullerede eller markerede som hentet i samme øjeblik og nåede først.
-            // Opslaget er stadig fjernet, og der er ikke længere en aktiv reservation at annullere.
+            // X1: en af parterne nåede først. Opslaget er stadig fjernet.
             return RemoveListingResult.Removed(reservationCancelled: false);
         }
 

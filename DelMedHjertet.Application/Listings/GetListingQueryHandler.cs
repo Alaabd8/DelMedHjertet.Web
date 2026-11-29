@@ -10,7 +10,7 @@ public class GetListingQueryHandler(
     IReservationRepository reservations)
 {
     // Returnerer null, hvis annoncen ikke må vises. Kalderen skelner ikke mellem årsagerne (S3, S4, S5).
-    // viewerIdentityUserId er den, der kigger (fra tokenet), eller null for anonyme. Den bruges kun til IsMine (MS11).
+    // viewerIdentityUserId kommer fra tokenet og bruges kun til IsMine (MS11).
     public async Task<ListingDetails?> HandleAsync(int id, string? viewerIdentityUserId = null,
         CancellationToken cancellationToken = default)
     {
@@ -25,7 +25,6 @@ public class GetListingQueryHandler(
         if (owner is null)
             return null;
 
-        // Den, der kigger, er ejeren, hvis identiteten fra tokenet er ejerens. Anonyme er aldrig ejere.
         var isMine = !string.IsNullOrWhiteSpace(viewerIdentityUserId) && owner.IdentityUserId == viewerIdentityUserId;
 
         return new ListingDetails(listing.Id, listing.Type, listing.Title, listing.Description, listing.Category,

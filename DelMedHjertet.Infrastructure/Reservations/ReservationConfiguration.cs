@@ -6,7 +6,6 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace DelMedHjertet.Infrastructure.Reservations;
 
-// Al databaseopsætning for Reservation samlet ét sted.
 public class ReservationConfiguration : IEntityTypeConfiguration<Reservation>
 {
     public void Configure(EntityTypeBuilder<Reservation> entity)
@@ -22,27 +21,25 @@ public class ReservationConfiguration : IEntityTypeConfiguration<Reservation>
             toDatabase => toDatabase,
             fromDatabase => DateTime.SpecifyKind(fromDatabase, DateTimeKind.Utc));
 
-        // AR6: tom, så længe reservationen er aktiv. Samme UTC-løsning som CreatedAtUtc, bare for en tom værdi.
+        // AR6: tom, så længe reservationen er aktiv.
         entity.Property(reservation => reservation.CancelledAtUtc).HasConversion(
             toDatabase => toDatabase,
             fromDatabase => fromDatabase.HasValue
                 ? DateTime.SpecifyKind(fromDatabase.Value, DateTimeKind.Utc)
                 : fromDatabase);
 
-        // AR6: rollen (Reserver eller Owner), ikke et bruger-id. Derfor ingen ny fremmednøgle, der kan blokere
-        // "Slet konto".
+        // AR6: rollen, ikke et bruger-id. Derfor ingen ny fremmednøgle, der kan blokere "Slet konto".
         entity.Property(reservation => reservation.CancelledBy);
 
-        // MA4: tom, indtil ejeren markerer tingen som hentet. Samme UTC-løsning som CancelledAtUtc.
+        // MA4: tom, indtil ejeren markerer tingen som hentet.
         entity.Property(reservation => reservation.PickedUpAtUtc).HasConversion(
             toDatabase => toDatabase,
             fromDatabase => fromDatabase.HasValue
                 ? DateTime.SpecifyKind(fromDatabase.Value, DateTimeKind.Utc)
                 : fromDatabase);
 
-        // RV5, RV6 og MA6: højst én reservation pr. annonce, der er aktiv ELLER afhentet. Databasen afviser en ny
-        // reservation på en annonce, der er reserveret eller givet væk, også ved samtidige kald. Annullerede
-        // reservationer tæller ikke, så en annonce kan reserveres igen efter en annullering.
+        // RV5, RV6 og MA6: højst én aktiv eller afhentet reservation pr. annonce, også ved samtidige kald.
+        // Annullerede tæller ikke, så en annonce kan reserveres igen efter en annullering.
         entity.HasIndex(reservation => reservation.ListingId)
             .IsUnique()
             .HasFilter($"[Status] IN ({(int)ReservationStatus.Active}, {(int)ReservationStatus.PickedUp})")
@@ -55,9 +52,8 @@ public class ReservationConfiguration : IEntityTypeConfiguration<Reservation>
         entity.HasOne<Listing>().WithMany().HasForeignKey(reservation => reservation.ListingId)
             .OnDelete(DeleteBehavior.Cascade);
 
-        // SQL Server tillader ikke to cascade-veje fra en bruger til Reservations (brugeren → annoncer →
-        // reservationer, og brugeren → reservationer). Derfor NoAction her. Brugerens egne reservationer slettes i
-        // UserRepository.DeleteAsync, før profilen slettes.
+        // SQL Server tillader ikke to cascade-veje fra en bruger til Reservations. Derfor NoAction her.
+        // Brugerens egne reservationer slettes i UserRepository.DeleteAsync, før profilen slettes.
         entity.HasOne<User>().WithMany().HasForeignKey(reservation => reservation.ReservedById)
             .OnDelete(DeleteBehavior.NoAction);
     }

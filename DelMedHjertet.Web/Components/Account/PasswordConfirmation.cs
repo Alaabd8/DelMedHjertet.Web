@@ -10,9 +10,8 @@ public enum PasswordConfirmationResult
     LockedOut = 3
 }
 
-// P1: Når Min side beder om adgangskoden (skift adgangskode, slet konto), skal forkerte forsøg tælle i samme lockout
-// som ved login (L3/L4: 5 forsøg, 15 minutter). UserManager.CheckPasswordAsync gør det ikke af sig selv.
-// Én fælles klasse, så reglen ikke skrives to gange.
+// P1: forkerte adgangskoder på Min side tæller i samme lockout som login (L3, L4). CheckPasswordAsync gør det
+// ikke selv. Én fælles klasse, så reglen ikke skrives to gange.
 internal static class PasswordConfirmation
 {
     public static async Task<PasswordConfirmationResult> CheckAsync(UserManager<ApplicationUser> users,

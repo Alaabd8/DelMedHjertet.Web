@@ -9,9 +9,9 @@ public class Reservation : EntityBase
     public int ReservedById { get; private set; }
     public DateTime CreatedAtUtc { get; private set; }
     public ReservationStatus Status { get; private set; }
-    public DateTime? CancelledAtUtc { get; private set; } // tom, så længe reservationen er aktiv
+    public DateTime? CancelledAtUtc { get; private set; }
     public CancelledBy? CancelledBy { get; private set; }
-    public DateTime? PickedUpAtUtc { get; private set; } // tom, indtil ejeren markerer tingen som hentet
+    public DateTime? PickedUpAtUtc { get; private set; }
 
     private Reservation() { } // EF Core
 
@@ -59,8 +59,7 @@ public class Reservation : EntityBase
         CancelledAtUtc = nowUtc;
     }
 
-    // Når admin fjerner opslaget, annulleres en aktiv reservation (AD7). Ingen bruger-id her: om kalderen er admin,
-    // afgøres i Application (AD4), fordi roller ikke hører til domænet.
+    // Når admin fjerner opslaget (AD7). Rollen tjekkes i Application (AD4), fordi roller ikke hører til domænet.
     public void CancelByAdmin(DateTime nowUtc)
     {
         if (Status != ReservationStatus.Active)

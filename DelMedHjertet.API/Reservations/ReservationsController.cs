@@ -16,8 +16,7 @@ public class ReservationsController(
     MarkPickedUpCommandHandler markPickedUp,
     ILogger<ReservationsController> logger) : ControllerBase
 {
-    // Markér som afhentet. Kun ejeren. Den, der reserverede, alle andre og "ingen aktiv reservation" får samme 404
-    // (MA2, MA3). Samme kvote som reservér og annullér (MA11).
+    // Markér som afhentet. Kun ejeren. Alle andre får samme 404 (MA2, MA3). Samme kvote som reservation (MA11).
     [HttpPost("pickup")]
     [EnableRateLimiting("reserve")]
     [RequestSizeLimit(1024)] // der sendes ingen data
@@ -47,8 +46,8 @@ public class ReservationsController(
         }
     }
 
-    // Annullér den aktive reservation. Kun den, der reserverede, og ejeren. Alle andre og "ingen reservation" får
-    // samme 404 (AR4, AR8). Samme kvote som reservation, så man ikke kan reservere og annullere i en løkke (AR10).
+    // Annullér. Kun den, der reserverede, og ejeren. Alle andre får samme 404 (AR4, AR8). Samme kvote som
+    // reservation, så man ikke kan reservere og annullere i en løkke (AR10).
     [HttpDelete]
     [EnableRateLimiting("reserve")]
     public async Task<ActionResult<CancelReservationResult>> Cancel(int listingId, CancellationToken cancellationToken)
@@ -78,8 +77,7 @@ public class ReservationsController(
         }
     }
 
-    // Hvem har reserveret? Kun for ejeren og den, der reserverede. Alle andre får 404, samme svar som når der ingen
-    // reservation er, så en fremmed ikke kan se forskel (RV16).
+    // Hvem har reserveret? Kun ejeren og den, der reserverede. Alle andre får samme 404 (RV16).
     [HttpGet]
     [EnableRateLimiting("public-read")]
     public async Task<ActionResult<ReservationDetails>> Get(int listingId, CancellationToken cancellationToken)
@@ -104,7 +102,7 @@ public class ReservationsController(
 
     [HttpPost]
     [EnableRateLimiting("reserve")] // RV9
-    [RequestSizeLimit(1024)] // der sendes ingen data, kun annonce-id i adressen
+    [RequestSizeLimit(1024)] // der sendes ingen data
     public async Task<ActionResult<ReserveListingResult>> Reserve(int listingId, CancellationToken cancellationToken)
     {
         // Den, der reserverer, læses kun fra det signerede token, aldrig fra forespørgslen (RV2).

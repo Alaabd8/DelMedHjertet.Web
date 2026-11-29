@@ -45,7 +45,7 @@ public class AdminListTests
     [Fact]
     public async Task ListingsArePagedBy20() // AD6
     {
-        var queries = new FakeListingQueries(Enumerable.Range(1, 41).Select(ListingRow).ToList()); // tre sider
+        var queries = new FakeListingQueries(Enumerable.Range(1, 41).Select(ListingRow).ToList());
 
         var page = await new ListAllListingsQueryHandler(Roles, queries).HandleAsync(AdminIdentity, 2);
 

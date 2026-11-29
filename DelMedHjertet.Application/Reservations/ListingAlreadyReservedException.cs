@@ -1,7 +1,6 @@
 namespace DelMedHjertet.Application.Reservations;
 
-// Application bestemmer, hvordan "allerede reserveret" ser ud. Infrastructure oversætter databasens unik-fejl til
-// denne, så handleren ikke skal kende SQL Server (DIP).
+// Infrastructure oversætter databasens unik-fejl til denne, så handleren ikke skal kende SQL Server (DIP).
 public class ListingAlreadyReservedException : Exception
 {
     public ListingAlreadyReservedException(Exception innerException)

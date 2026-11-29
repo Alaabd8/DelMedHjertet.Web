@@ -12,7 +12,6 @@ public class ListingRepository(DelMedHjertetDbContext db) : IListingRepository
         db.Listings.FirstOrDefaultAsync(listing => listing.Id == id, cancellationToken);
 
     // Kun aktive, nyeste først (GV2, GV7). Id som anden sortering, så rækkefølgen er fast ved samme tidspunkt.
-    // AsNoTracking: listen læses kun, så EF skal ikke holde styr på ændringer.
     public async Task<IReadOnlyList<Listing>> GetActivePageAsync(ListingType type, int skip, int take,
         CancellationToken cancellationToken = default) =>
         await db.Listings

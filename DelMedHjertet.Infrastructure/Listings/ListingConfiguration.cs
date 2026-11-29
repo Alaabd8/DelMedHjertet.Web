@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace DelMedHjertet.Infrastructure.Listings;
 
-// Al databaseopsætning for Listing samlet ét sted. Længderne kommer fra Domain, så reglerne kun står ét sted.
+// Længderne kommer fra Domain, så reglerne kun står ét sted.
 public class ListingConfiguration : IEntityTypeConfiguration<Listing>
 {
     public void Configure(EntityTypeBuilder<Listing> entity)

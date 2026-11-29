@@ -8,7 +8,7 @@ using Xunit;
 
 namespace DelMedHjertet.Test;
 
-// Konfigurationstest ligesom ListingInfrastructureTests: tjekker, at admin-registreringerne hænger sammen.
+// Tjekker, at admin-registreringerne hænger sammen.
 public class AdminInfrastructureTests
 {
     private static ServiceProvider Provider()

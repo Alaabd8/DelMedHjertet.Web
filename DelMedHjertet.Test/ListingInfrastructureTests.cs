@@ -6,7 +6,7 @@ using Xunit;
 
 namespace DelMedHjertet.Test;
 
-// Konfigurationstest ligesom LockoutSettingsTests: den tjekker, at registreringerne hænger sammen.
+// Tjekker, at registreringerne hænger sammen.
 public class ListingInfrastructureTests
 {
     private static ServiceCollection Services()
@@ -20,8 +20,7 @@ public class ListingInfrastructureTests
     [Fact]
     public void ListingFeatureWorksWithoutCallingReservationFeature()
     {
-        // GetListingQueryHandler skal bruge IReservationRepository. Den må ikke afhænge af, at nogen husker at kalde
-        // AddReservationInfrastructure.
+        // Må ikke afhænge af, at nogen husker at kalde AddReservationInfrastructure.
         var services = Services();
         services.AddListingInfrastructure();
 
@@ -34,8 +33,7 @@ public class ListingInfrastructureTests
     [Fact]
     public void EditAndDeleteHandlersCanBeCreated() // RS
     {
-        // EditListingCommandHandler skal bruge IReservationRepository (RS5) og må heller ikke afhænge af, at
-        // AddReservationInfrastructure er kaldt.
+        // Redigér skal bruge IReservationRepository (RS5), også uden AddReservationInfrastructure.
         var services = Services();
         services.AddListingInfrastructure();
 
