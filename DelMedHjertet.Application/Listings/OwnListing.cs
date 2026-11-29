@@ -6,8 +6,8 @@ namespace DelMedHjertet.Application.Listings;
 // Ejerskabstjekket for Redigér og Slet. Står ét sted, så de to handlere ikke kan få forskellige regler.
 internal static class OwnListing
 {
-    // Opslaget, hvis det findes, er aktivt og tilhører brugeren. Ellers null. "Findes ikke", "fjernet af admin" og
-    // "ikke dit" giver med vilje samme svar, så en fremmed ikke kan se, om et opslag findes (RS2, RS9, RS14).
+    // "Findes ikke", "fjernet af admin" og "ikke dit" giver med vilje null, så en fremmed ikke kan se, om et
+    // opslag findes (RS2, RS9, RS14).
     public static async Task<Listing?> FindActiveAsync(IUserRepository users, IListingRepository listings,
         string identityUserId, int listingId, CancellationToken cancellationToken)
     {

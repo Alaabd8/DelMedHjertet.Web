@@ -133,7 +133,7 @@ else
 
         removal = await AdminClient.RemoveListingAsync(IdentityUserId, id, HttpContext.RequestAborted);
         confirmListing = null;
-        await LoadAsync(); // vis den nye status
+        await LoadAsync();
     }
 
     private static string StatusText(AdminListingSummary listing) => listing.Status switch

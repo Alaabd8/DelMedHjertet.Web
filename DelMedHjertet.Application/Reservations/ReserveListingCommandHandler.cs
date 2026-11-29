@@ -51,9 +51,8 @@ public class ReserveListingCommandHandler(
         }
         catch (ListingAlreadyReservedException)
         {
-            // Nogen nåede at reservere mellem tjekket ovenfor og gemningen. Databasen afgjorde det (RV6).
-            // Det kan også være brugeren selv med et dobbeltklik, så vi ser efter, hvem der vandt (RV14).
-            // Er der ingen aktiv, blev annoncen givet væk i mellemtiden (indekset dækker også afhentede, MA6).
+            // Nogen nåede at reservere mellem tjekket og gemningen, og databasen afgjorde det (RV6). Det kan være
+            // brugeren selv med et dobbeltklik (RV14). Er der ingen aktiv, blev annoncen givet væk imens (MA6).
             var winner = await reservations.GetActiveForListingAsync(listing.Id, cancellationToken);
             if (winner is not null)
                 return OwnOrAlreadyReserved(winner, user.Id);

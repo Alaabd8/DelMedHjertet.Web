@@ -57,8 +57,8 @@ else if (lookup.Listing is { } listing)
             <div class="alert alert-warning" role="status">@deletion.Error</div>
         }
 
-        @* Redigér og slet (RS). Knapperne vises kun for ejeren. API'et tjekker det igen (RS2). Begge formularer
-           tegnes altid for indloggede (W9), så et dobbeltklik når frem og får en venlig besked. *@
+        @* Redigér og slet (RS). Knapperne vises kun for ejeren, og API'et tjekker igen (RS2). Formularerne tegnes
+           altid for indloggede (W9), ellers finder Blazor ikke formularen ved et dobbeltklik og viser en 400-fejl. *@
         @if (IsLoggedIn)
         {
             <form method="post" @onsubmit="AskDelete" @formname="ask-delete-listing">
@@ -132,9 +132,7 @@ else if (lookup.Listing is { } listing)
         {
             @if (IsLoggedIn)
             {
-                @* Almindelig formular med antiforgery-token (RV11). Serveren afgør, om man må (fx ikke sin egen).
-                   Formularen tegnes også, når annoncen er reserveret, så et dobbeltklik kan nå frem til serveren og få
-                   et venligt svar (RV14). Ellers finder Blazor ikke formularen og viser en rå 400-fejl. *@
+                @* Reservér med antiforgery-token (RV11). Serveren afgør, om man må. Tegnes altid (W9, RV14). *@
                 <form method="post" @onsubmit="Reserve" @formname="reserve-listing">
                     <AntiforgeryToken />
                     @if (!listing.IsReserved && !listing.IsGivenAway && !listing.IsMine) @* MS11 *@
@@ -143,9 +141,8 @@ else if (lookup.Listing is { } listing)
                     }
                 </form>
 
-                @* Annullér (AR2, AR3). Samme lærdom som W9: formularen tegnes altid for indloggede, så et dobbeltklik
-                   efter annullering når frem og får en venlig besked (AR8). Knappen vises kun for den, der
-                   reserverede, og ejeren. Serveren tjekker det igen (AR4). *@
+                @* Annullér (AR2, AR3). Kun for den, der reserverede, og ejeren. Serveren tjekker igen (AR4).
+                   Tegnes altid (W9). *@
                 <form method="post" @onsubmit="Cancel" @formname="cancel-reservation">
                     <AntiforgeryToken />
                     @if (reservedBy is { IsMine: true })
@@ -158,8 +155,7 @@ else if (lookup.Listing is { } listing)
                     }
                 </form>
 
-                @* Markér som afhentet (MA4). Kun ejeren ser knappen. Formularen tegnes altid for indloggede (W9), så
-                   et dobbeltklik får en venlig besked (MA12). Serveren tjekker, at det er ejeren (MA2). *@
+                @* Markér som afhentet (MA4). Kun ejeren. Serveren tjekker igen (MA2). Tegnes altid (W9). *@
                 <form method="post" @onsubmit="MarkPickedUp" @formname="mark-picked-up">
                     <AntiforgeryToken />
                     @if (reservedBy is { IsOwner: true })

@@ -1,5 +1,4 @@
 using DelMedHjertet.Web.Components.Account.Pages;
-using DelMedHjertet.Infrastructure.Data;
 using DelMedHjertet.Infrastructure.Users;
 using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Authentication;
@@ -15,7 +14,6 @@ namespace Microsoft.AspNetCore.Routing
 {
     internal static class IdentityComponentsEndpointRouteBuilderExtensions
     {
-        // These endpoints are required by the Identity Razor components defined in the /Components/Account/Pages directory of this project.
         public static IEndpointConventionBuilder MapAdditionalIdentityEndpoints(this IEndpointRouteBuilder endpoints)
         {
             ArgumentNullException.ThrowIfNull(endpoints);
@@ -27,10 +25,8 @@ namespace Microsoft.AspNetCore.Routing
                 [FromServices] UserManager<ApplicationUser> userManager,
                 [FromServices] SignInManager<ApplicationUser> signInManager) =>
             {
-                // G5: opdatér sikkerhedsstemplet, så en kopieret/stjålet cookie ikke forbliver gyldig
-                // resten af dens 8-timers levetid. Sker FØR SignOutAsync: fejler opdateringen, skal
-                // log ud også fejle (brugeren kan prøve igen), frem for at cookien ryddes lokalt, mens
-                // stemplet i databasen er uændret.
+                // G5: opdatér sikkerhedsstemplet, så en stjålet cookie ikke er gyldig resten af sine 8 timer. Sker før
+                // SignOutAsync, så log ud fejler, hvis stemplet ikke kan opdateres.
                 var appUser = await userManager.GetUserAsync(user);
                 if (appUser is not null)
                 {

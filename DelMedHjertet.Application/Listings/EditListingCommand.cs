@@ -6,7 +6,7 @@ namespace DelMedHjertet.Application.Listings;
 public class EditListingCommand
 {
     public string Title { get; set; } = "";
-    public string? Description { get; set; } // frivillig
+    public string? Description { get; set; }
     public ListingCategory Category { get; set; }
     public string City { get; set; } = "";
 }

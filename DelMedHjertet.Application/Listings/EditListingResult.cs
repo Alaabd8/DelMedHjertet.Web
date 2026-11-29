@@ -3,7 +3,7 @@ namespace DelMedHjertet.Application.Listings;
 public enum EditListingOutcome
 {
     Edited = 1,
-    NotFound = 2, // findes ikke, er fjernet af admin, eller er ikke dit (RS2, RS9, RS14). Samme svar med vilje
+    NotFound = 2, // samme svar med vilje (RS2, RS9, RS14)
     Invalid = 3,  // valideringsfejl (RS4)
     Locked = 4    // reserveret eller givet væk (RS5, beslutning 3)
 }

@@ -1,7 +1,6 @@
 namespace DelMedHjertet.Application.Reservations;
 
-// Kun to udfald: hentet (200) eller ikke fundet (404). "Ingen aktiv reservation" og "du er ikke ejeren" giver med vilje
-// samme svar, så hverken den, der reserverede, eller en fremmed kan se forskel (MA2, MA3).
+// "Ingen aktiv reservation" og "ikke ejeren" giver med vilje samme svar (MA2, MA3).
 public enum MarkPickedUpOutcome
 {
     PickedUp = 1,

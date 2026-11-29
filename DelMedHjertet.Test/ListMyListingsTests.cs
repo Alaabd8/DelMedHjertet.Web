@@ -61,7 +61,7 @@ public class ListMyListingsTests
         var mine = await handler.HandleAsync(OwnerIdentity);
 
         Assert.Equal((MyListingStatus.Removed, (string?)null), Find(mine!, 2));
-        Assert.Equal((MyListingStatus.Available, (string?)null), Find(mine!, 1)); // de andre er uændrede
+        Assert.Equal((MyListingStatus.Available, (string?)null), Find(mine!, 1));
     }
 
     [Fact]

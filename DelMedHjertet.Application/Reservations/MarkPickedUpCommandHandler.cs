@@ -25,8 +25,7 @@ public class MarkPickedUpCommandHandler(
         if (reservation is null)
             return MarkPickedUpResult.NotFound; // MA3
 
-        // MA2: kun ejeren. Den, der reserverede, og alle andre får samme svar som "ingen reservation".
-        // Reservation.MarkPickedUp tjekker det samme igen (dybdeforsvar).
+        // MA2: kun ejeren. Alle andre får samme svar. Reservation.MarkPickedUp tjekker igen.
         if (user.Id != listing.OwnerId)
             return MarkPickedUpResult.NotFound;
 

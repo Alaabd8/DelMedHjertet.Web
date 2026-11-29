@@ -12,8 +12,8 @@ public class ApiTokenIssuer(byte[] signingKey, TimeProvider time)
     private readonly SigningCredentials credentials =
         new(new SymmetricSecurityKey(signingKey), SecurityAlgorithms.HmacSha256);
 
-    // isAdmin sættes kun af AdminApiClient, som bruges fra sider, der kræver rollen. API'et tjekker rollen igen i
-    // databasen, så et token med "role" alene giver ikke adgang (AD4).
+    // isAdmin sættes kun af AdminApiClient. API'et tjekker rollen igen i databasen, så "role" alene ikke giver
+    // adgang (AD4).
     public string CreateToken(string identityUserId, bool isAdmin = false)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(identityUserId);

@@ -10,7 +10,7 @@ public class ListActiveListingsQueryHandler(IListingRepository listings)
     // Højeste side, hvor (side - 1) * 12 stadig kan være et int. Større sidetal giver en tom side uden databasekald.
     public const int MaxPage = int.MaxValue / PageSize;
 
-    // type vælges af den, der kalder: "Gives væk" beder om Offer (F6). "Søges" kan senere bruge samme handler.
+    // type kommer fra endpointet, ikke fra klienten (F6, SL3).
     public async Task<ListingPage> HandleAsync(ListingType type, int page, CancellationToken cancellationToken = default)
     {
         if (page < 1)

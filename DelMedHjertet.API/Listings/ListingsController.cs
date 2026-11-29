@@ -9,7 +9,7 @@ namespace DelMedHjertet.API.Listings;
 
 [ApiController]
 [Route("api/listings")]
-[Authorize] // uden gyldigt token svarer API'et 401, før controlleren kører (A15). listerne og Get er undtaget med [AllowAnonymous]
+[Authorize] // 401 uden gyldigt token (A15). Listerne og Get har [AllowAnonymous]
 public class ListingsController(
     CreateListingCommandHandler createListing,
     GetListingQueryHandler getListing,
@@ -25,16 +25,15 @@ public class ListingsController(
     public Task<ActionResult<ListingPage>> List([FromQuery] string? page, CancellationToken cancellationToken) =>
         ListOfType(ListingType.Offer, page, cancellationToken); // F6
 
-    // Listen over aktive forespørgsler (Søges). Samme regler og samme loft som listen over annoncer (SL5).
+    // Listen over aktive forespørgsler (Søges). Samme regler som listen over annoncer (SL5).
     [HttpGet("/api/requests")]
     [AllowAnonymous]
     [EnableRateLimiting("public-read")]
     public Task<ActionResult<ListingPage>> ListRequests([FromQuery] string? page, CancellationToken cancellationToken) =>
         ListOfType(ListingType.Wanted, page, cancellationToken); // SL2
 
-    // Typen bestemmes af adressen, aldrig af klienten, så fx ?type=1 har ingen virkning (SL3).
-    // Kun sidetallet kan vælges, antallet bestemmer serveren (GV4). page er tekst, så "abc" giver side 1 (GV6).
-    // Rate limiting pr. besøgende ligger i Web. "public-read" er et loft for kald direkte til API'et (R1).
+    // Typen kommer fra adressen, ikke fra klienten (SL3). Kun sidetallet kan vælges (GV4), "abc" giver side 1 (GV6).
+    // "public-read" er et loft for kald direkte til API'et. Grænsen pr. besøgende ligger i Web (R1).
     private async Task<ActionResult<ListingPage>> ListOfType(ListingType type, string? page,
         CancellationToken cancellationToken)
     {
@@ -60,7 +59,7 @@ public class ListingsController(
     {
         try
         {
-            // Åben for alle. Sender Web et token med (logget ind), kendes den, der kigger, så IsMine kan sættes (MS11).
+            // Sender Web et token med, kendes den, der kigger, så IsMine kan sættes (MS11).
             var viewer = User.FindFirst(JwtRegisteredClaimNames.Sub)?.Value;
             var details = await getListing.HandleAsync(id, viewer, cancellationToken);
             return details is null ? NotFound() : Ok(details);
@@ -82,8 +81,7 @@ public class ListingsController(
         CreateListingCommand command, CancellationToken cancellationToken) =>
         CreateOfType(ListingType.Offer, command, cancellationToken);
 
-    // Opret forespørgsel (søges). Egen adresse, men samme regler, samme token og samme kvote på 10 i timen (F7):
-    // begge bruger politikken "create-listing", så de deler grænsen pr. bruger.
+    // Opret forespørgsel (søges). Deler kvoten på 10 i timen med annoncer gennem "create-listing" (F7).
     [HttpPost("/api/requests")]
     [EnableRateLimiting("create-listing")]
     [RequestSizeLimit(32768)]
@@ -121,8 +119,7 @@ public class ListingsController(
         }
     }
 
-    // Ret eget opslag (RS). Én adresse for både annoncer og forespørgsler (beslutning 1), fordi id'et er nok.
-    // Rettelser og sletninger deler kvoten på 30 i timen pr. bruger (RS12).
+    // Ret eget opslag. Én adresse til annoncer og forespørgsler (beslutning 1). Deler kvoten med Slet (RS12).
     [HttpPut("{id:int}")]
     [EnableRateLimiting("edit-listing")]
     [RequestSizeLimit(32768)] // RS15

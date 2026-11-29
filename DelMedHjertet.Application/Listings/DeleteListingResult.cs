@@ -1,7 +1,6 @@
 namespace DelMedHjertet.Application.Listings;
 
-// Kun to udfald: slettet (200) eller ikke fundet (404). "Findes ikke", "fjernet af admin" og "ikke dit" giver med
-// vilje samme svar (RS2, RS9, RS14).
+// "Findes ikke", "fjernet af admin" og "ikke dit" giver med vilje samme svar (RS2, RS9, RS14).
 public enum DeleteListingOutcome
 {
     Deleted = 1,

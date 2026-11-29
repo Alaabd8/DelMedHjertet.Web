@@ -2,8 +2,7 @@ using DelMedHjertet.Domain.Reservations;
 
 namespace DelMedHjertet.Application.Reservations;
 
-// Kun to udfald: annulleret (200) eller ikke fundet (404). "Ingen reservation" og "ikke din" giver med vilje samme
-// svar, så en fremmed ikke kan se forskel (AR4, AR8).
+// "Ingen reservation" og "ikke din" giver med vilje samme svar, så en fremmed ikke kan se forskel (AR4, AR8).
 public enum CancelReservationOutcome
 {
     Cancelled = 1,

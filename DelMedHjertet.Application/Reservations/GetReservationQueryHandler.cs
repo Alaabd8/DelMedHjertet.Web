@@ -8,9 +8,8 @@ public class GetReservationQueryHandler(
     IListingRepository listings,
     IReservationRepository reservations)
 {
-    // Returnerer null, hvis der ingen aktiv reservation er, ELLER hvis brugeren hverken er ejer eller den, der
-    // reserverede. Kalderen kan ikke se forskel, så en fremmed kan ikke finde ud af noget (RV16, A01).
-    // identityUserId kommer fra login (tokenet).
+    // null, hvis der ingen aktiv reservation er, eller hvis brugeren hverken er ejer eller den, der reserverede.
+    // Samme svar i begge tilfælde, så en fremmed ikke kan finde ud af noget (RV16, A01).
     public async Task<ReservationDetails?> HandleAsync(string identityUserId, int listingId,
         CancellationToken cancellationToken = default)
     {

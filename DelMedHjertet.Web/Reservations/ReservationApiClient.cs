@@ -11,8 +11,8 @@ public class ReservationApiClient(HttpClient client, ApiTokenIssuer tokens, ILog
 {
     private const string GenericError = "Annoncen kunne ikke reserveres. Prøv igen senere.";
 
-    // Hvem har reserveret? Returnerer null, hvis brugeren ikke må se det, der ingen reservation er, eller noget
-    // går galt. Siden viser så bare "Reserveret" uden navn (RV16).
+    // Hvem har reserveret? null, hvis brugeren ikke må se det, eller noget går galt.
+    // Siden viser så kun "Reserveret" uden navn (RV16).
     public async Task<ReservationDetails?> GetAsync(string identityUserId, int listingId,
         CancellationToken cancellationToken = default)
     {

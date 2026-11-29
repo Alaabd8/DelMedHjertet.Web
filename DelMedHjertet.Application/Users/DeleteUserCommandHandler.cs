@@ -18,7 +18,7 @@ public class DeleteUserCommandHandler(IUserRoles roles, IUserRepository users)
             return DeleteUserResult.NotFound;
 
         // AD10: hverken sig selv eller en anden admin, så den sidste admin ikke kan forsvinde ved et uheld.
-        // En admin fjernes ved at tage e-mailen af listen i konfigurationen (AD17).
+        // En admin fjernes ved at tage kontoens id af listen i konfigurationen (AD17, Q1).
         if (user.IdentityUserId == identityUserId)
             return DeleteUserResult.CannotDeleteSelf;
         if (await roles.IsAdminAsync(user.IdentityUserId, cancellationToken))

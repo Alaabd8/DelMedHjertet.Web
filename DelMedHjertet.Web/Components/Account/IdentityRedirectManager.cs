@@ -1,4 +1,3 @@
-using DelMedHjertet.Infrastructure.Data;
 using DelMedHjertet.Infrastructure.Users;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Identity;
@@ -44,8 +43,6 @@ namespace DelMedHjertet.Web.Components.Account
         }
 
         private string CurrentPath => navigationManager.ToAbsoluteUri(navigationManager.Uri).GetLeftPart(UriPartial.Path);
-
-        public void RedirectToCurrentPage() => RedirectTo(CurrentPath);
 
         public void RedirectToCurrentPageWithStatus(string message, HttpContext context)
             => RedirectToWithStatus(CurrentPath, message, context);

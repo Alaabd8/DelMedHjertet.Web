@@ -38,10 +38,8 @@ public static class DependencyInjection
           .AddSignInManager()
           .AddDefaultTokenProviders();
 
-        // G5 og P2: hvor tit et cookie-baseret sikkerhedsstempel tjekkes mod databasen (SecurityStampValidator).
-        // Efter log ud eller skift af adgangskode er en stjålet cookie ugyldig senest efter dette interval.
-        // Sat ned fra 30 til 5 minutter (P2, Min side). Matcher
-        // IdentityRevalidatingAuthenticationStateProvider.RevalidationInterval i Web-laget.
+        // G5 og P2: sikkerhedsstemplet tjekkes hvert 5. minut (ned fra 30), så en stjålet cookie er ugyldig senest
+        // 5 minutter efter log ud eller skift af adgangskode. Matcher RevalidationInterval i Web.
         services.Configure<SecurityStampValidatorOptions>(options =>
         {
             options.ValidationInterval = TimeSpan.FromMinutes(5);
@@ -62,20 +60,19 @@ public static class DependencyInjection
         return services;
     }
 
-    // Kun det, Opret annonce bruger. Kræver, at AddRegistrationInfrastructure har registreret databasen.
+    // Alt til opslag. Kræver, at AddRegistrationInfrastructure har registreret databasen.
     public static IServiceCollection AddListingInfrastructure(this IServiceCollection services)
     {
         services.TryAddSingleton(TimeProvider.System);
         services.AddScoped<IListingRepository, ListingRepository>();
         services.AddScoped<CreateListingCommandHandler>();
         services.AddScoped<GetListingQueryHandler>();
-        // GetListingQueryHandler viser, om en annonce er reserveret (RV7), så den skal kunne få repositoryet,
-        // også hvis AddReservationInfrastructure ikke er kaldt. TryAdd registrerer det kun én gang.
+        // RV7: GetListingQueryHandler skal bruge IReservationRepository. TryAdd registrerer det kun én gang.
         services.TryAddScoped<IReservationRepository, ReservationRepository>();
         services.AddScoped<ListActiveListingsQueryHandler>();
         services.AddScoped<ListMyListingsQueryHandler>();
 
-        // Redigér og slet egne opslag (RS). Redigér bruger IReservationRepository (RS5), som er registreret ovenfor.
+        // Redigér og slet egne opslag (RS).
         services.AddScoped<EditListingCommandHandler>();
         services.AddScoped<DeleteListingCommandHandler>();
 
@@ -86,7 +83,7 @@ public static class DependencyInjection
         return services;
     }
 
-    // Kun det, Reservér annonce bruger. Kræver, at AddRegistrationInfrastructure har registreret databasen.
+    // Alt til reservationer. Kræver, at AddRegistrationInfrastructure har registreret databasen.
     public static IServiceCollection AddReservationInfrastructure(this IServiceCollection services)
     {
         services.TryAddSingleton(TimeProvider.System);
