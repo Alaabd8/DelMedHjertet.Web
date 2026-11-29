@@ -144,6 +144,68 @@ public class ListingTests
     }
 
     [Fact]
+    public void EditChangesTheFourFieldsAndTrims() // RS4, RS6
+    {
+        var listing = Create();
+
+        listing.Edit("  Lænestol ", "  Brun, lidt slidt ", ListingCategory.Other, " Vejle ");
+
+        Assert.Equal("Lænestol", listing.Title);
+        Assert.Equal("Brun, lidt slidt", listing.Description);
+        Assert.Equal(ListingCategory.Other, listing.Category);
+        Assert.Equal("Vejle", listing.City);
+    }
+
+    [Fact]
+    public void EditKeepsOwnerTypeStatusAndTime() // RS3, RS6
+    {
+        var listing = Create(ownerId: 7, type: ListingType.Wanted);
+
+        listing.Edit("Lænestol", null, ListingCategory.Other, "Vejle");
+
+        Assert.Equal(7, listing.OwnerId);
+        Assert.Equal(ListingType.Wanted, listing.Type);
+        Assert.Equal(ListingStatus.Active, listing.Status);
+        Assert.Equal(Now, listing.CreatedAtUtc);
+    }
+
+    [Theory]
+    [InlineData("ab", "Odense", 1)]   // for kort titel
+    [InlineData("Sofa", "A", 1)]      // for kort by
+    [InlineData("Sofa", "Odense", 0)] // kategori ikke valgt
+    [InlineData("Sofa", "Odense", 99)] // ukendt kategori, fx sendt med Postman
+    public void EditRejectsInvalidValuesAndChangesNothing(string title, string city, int category)
+    {
+        var listing = Create();
+
+        Assert.Throws<ArgumentException>(() =>
+            listing.Edit(title, "Ny beskrivelse", (ListingCategory)category, city));
+
+        // Intet er ændret, heller ikke de felter, der var gyldige.
+        Assert.Equal("Sofa", listing.Title);
+        Assert.Equal("Grå sofa, god stand", listing.Description);
+        Assert.Equal(ListingCategory.Furniture, listing.Category);
+        Assert.Equal("Odense", listing.City);
+    }
+
+    [Fact]
+    public void EditRejectsTooLongDescription() =>
+        Assert.Throws<ArgumentException>(() =>
+            Create().Edit("Sofa", new string('a', Listing.MaxDescriptionLength + 1), ListingCategory.Furniture,
+                "Odense"));
+
+    [Fact]
+    public void CannotEditRemovedListing() // RS9
+    {
+        var listing = Create();
+        listing.Remove();
+
+        Assert.Throws<InvalidOperationException>(() =>
+            listing.Edit("Lænestol", null, ListingCategory.Other, "Vejle"));
+        Assert.Equal("Sofa", listing.Title);
+    }
+
+    [Fact]
     public void StatusCannotBeChangedFromOutside() =>
         // Kun konstruktøren og Remove() kan sætte status, så "Fjernet" ikke kan omgås.
         Assert.False(typeof(Listing).GetProperty(nameof(Listing.Status))!.SetMethod!.IsPublic);

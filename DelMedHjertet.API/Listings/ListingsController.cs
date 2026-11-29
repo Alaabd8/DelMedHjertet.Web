@@ -14,6 +14,8 @@ public class ListingsController(
     CreateListingCommandHandler createListing,
     GetListingQueryHandler getListing,
     ListActiveListingsQueryHandler listActive,
+    EditListingCommandHandler editListing,
+    DeleteListingCommandHandler deleteListing,
     ILogger<ListingsController> logger) : ControllerBase
 {
     // Listen over aktive annoncer (Gives væk).
@@ -116,6 +118,72 @@ public class ListingsController(
             return Problem(
                 statusCode: StatusCodes.Status500InternalServerError,
                 title: "Opslaget kunne ikke oprettes");
+        }
+    }
+
+    // Ret eget opslag (RS). Én adresse for både annoncer og forespørgsler (beslutning 1), fordi id'et er nok.
+    // Rettelser og sletninger deler kvoten på 30 i timen pr. bruger (RS12).
+    [HttpPut("{id:int}")]
+    [EnableRateLimiting("edit-listing")]
+    [RequestSizeLimit(32768)] // RS15
+    public async Task<ActionResult<EditListingResult>> Edit(int id, EditListingCommand command,
+        CancellationToken cancellationToken)
+    {
+        // Brugeren læses kun fra det signerede token, aldrig fra forespørgslen (RS3).
+        var identityUserId = User.FindFirst(JwtRegisteredClaimNames.Sub)?.Value;
+        if (string.IsNullOrWhiteSpace(identityUserId))
+            return Unauthorized();
+
+        try
+        {
+            var result = await editListing.HandleAsync(identityUserId, id, command, cancellationToken);
+            if (result.Succeeded)
+                // Kun ID'er i loggen, aldrig titel eller beskrivelse (RS13).
+                logger.LogInformation("Listing {ListingId} edited by user {IdentityUserId}.", id, identityUserId);
+
+            return result.Outcome switch
+            {
+                EditListingOutcome.Edited => Ok(result),
+                EditListingOutcome.NotFound => NotFound(result), // RS2, RS9, RS14
+                EditListingOutcome.Locked => Conflict(result),   // RS5
+                _ => BadRequest(result)                          // RS4
+            };
+        }
+        catch (Exception exception)
+        {
+            logger.LogError(exception, "Editing listing {ListingId} failed unexpectedly for user {IdentityUserId}.",
+                id, identityUserId);
+            return Problem(
+                statusCode: StatusCodes.Status500InternalServerError,
+                title: "Opslaget kunne ikke rettes");
+        }
+    }
+
+    // Slet eget opslag (RS7, RS8). Reservationer på opslaget slettes af databasen (cascade).
+    [HttpDelete("{id:int}")]
+    [EnableRateLimiting("edit-listing")]
+    public async Task<ActionResult<DeleteListingResult>> Delete(int id, CancellationToken cancellationToken)
+    {
+        var identityUserId = User.FindFirst(JwtRegisteredClaimNames.Sub)?.Value;
+        if (string.IsNullOrWhiteSpace(identityUserId))
+            return Unauthorized();
+
+        try
+        {
+            var result = await deleteListing.HandleAsync(identityUserId, id, cancellationToken);
+            if (!result.Succeeded)
+                return NotFound(result); // RS2, RS9, RS14
+
+            logger.LogInformation("Listing {ListingId} deleted by user {IdentityUserId}.", id, identityUserId);
+            return Ok(result);
+        }
+        catch (Exception exception)
+        {
+            logger.LogError(exception, "Deleting listing {ListingId} failed unexpectedly for user {IdentityUserId}.",
+                id, identityUserId);
+            return Problem(
+                statusCode: StatusCodes.Status500InternalServerError,
+                title: "Opslaget kunne ikke slettes");
         }
     }
 }

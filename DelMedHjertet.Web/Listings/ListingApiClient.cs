@@ -135,4 +135,90 @@ public class ListingApiClient(HttpClient client, ApiTokenIssuer tokens, ILogger<
             return CreateListingResult.Failure(GenericError);
         }
     }
+
+    // Ret eget opslag (RS). API'et afgør, om brugeren er ejeren (RS2), og om opslaget er låst (RS5).
+    public async Task<EditListingResult> EditAsync(string identityUserId, int listingId, EditListingCommand command,
+        CancellationToken cancellationToken = default)
+    {
+        const string editError = "Opslaget kunne ikke rettes. Prøv igen senere.";
+        try
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Put, $"api/listings/{listingId}")
+            {
+                Content = JsonContent.Create(command)
+            };
+            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", tokens.CreateToken(identityUserId));
+
+            using var response = await client.SendAsync(request, cancellationToken);
+
+            if (response.StatusCode == HttpStatusCode.TooManyRequests) // RS12
+                return EditListingResult.Invalid("Du har rettet eller slettet mange opslag på kort tid. Prøv igen om en time.");
+
+            if (response.StatusCode == HttpStatusCode.Unauthorized)
+            {
+                logger.LogWarning("Listing API rejected the access token.");
+                return EditListingResult.Invalid("Du skal logge ind igen.");
+            }
+
+            // 200, 400, 404 og 409 har alle et EditListingResult med danske beskeder.
+            if (response.StatusCode is HttpStatusCode.OK or HttpStatusCode.BadRequest or HttpStatusCode.NotFound
+                or HttpStatusCode.Conflict)
+            {
+                var result = await response.Content.ReadFromJsonAsync<EditListingResult>(
+                    new JsonSerializerOptions(JsonSerializerDefaults.Web), cancellationToken);
+                if (result is not null)
+                    return result;
+            }
+
+            logger.LogWarning("Listing API returned unexpected status {StatusCode}.", (int)response.StatusCode);
+            return EditListingResult.Invalid(editError);
+        }
+        catch (Exception exception) when (exception is HttpRequestException or TaskCanceledException or JsonException)
+        {
+            logger.LogError(exception, "Listing API call failed.");
+            return EditListingResult.Invalid(editError);
+        }
+    }
+
+    // Slet eget opslag (RS7). API'et afgør, om brugeren er ejeren (RS2).
+    public async Task<DeleteListingResult> DeleteAsync(string identityUserId, int listingId,
+        CancellationToken cancellationToken = default)
+    {
+        const string deleteError = "Opslaget kunne ikke slettes. Prøv igen senere.";
+        try
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Delete, $"api/listings/{listingId}");
+            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", tokens.CreateToken(identityUserId));
+
+            using var response = await client.SendAsync(request, cancellationToken);
+
+            if (response.StatusCode == HttpStatusCode.TooManyRequests) // RS12
+                return Failed("Du har rettet eller slettet mange opslag på kort tid. Prøv igen om en time.");
+
+            if (response.StatusCode == HttpStatusCode.Unauthorized)
+            {
+                logger.LogWarning("Listing API rejected the access token.");
+                return Failed("Du skal logge ind igen.");
+            }
+
+            // 200 og 404 har begge et DeleteListingResult med en dansk besked.
+            if (response.StatusCode is HttpStatusCode.OK or HttpStatusCode.NotFound)
+            {
+                var result = await response.Content.ReadFromJsonAsync<DeleteListingResult>(
+                    new JsonSerializerOptions(JsonSerializerDefaults.Web), cancellationToken);
+                if (result is not null)
+                    return result;
+            }
+
+            logger.LogWarning("Listing API returned unexpected status {StatusCode}.", (int)response.StatusCode);
+            return Failed(deleteError);
+        }
+        catch (Exception exception) when (exception is HttpRequestException or TaskCanceledException or JsonException)
+        {
+            logger.LogError(exception, "Listing API call failed.");
+            return Failed(deleteError);
+        }
+
+        static DeleteListingResult Failed(string error) => new(DeleteListingOutcome.NotFound, error);
+    }
 }
