@@ -1,0 +1,159 @@
+@page "/annoncer/{Id:int}/rediger"
+@attribute [Authorize]
+
+@using System.Security.Claims
+@using DelMedHjertet.Application.Listings
+@using DelMedHjertet.Domain.Listings
+@using DelMedHjertet.Web.Listings
+@using Microsoft.AspNetCore.Authorization
+
+@inject ListingApiClient ListingClient
+@inject NavigationManager Navigation
+
+<PageTitle>Redigér @noun</PageTitle>
+
+@if (failed)
+{
+    <h1>Opslaget kunne ikke hentes</h1>
+    <div class="alert alert-danger" role="alert">Opslaget kunne ikke hentes lige nu. Prøv igen senere.</div>
+    <a class="share-button share-button-green" href="/">Til forsiden</a>
+}
+else if (listing is not null)
+{
+    <h1>Redigér @noun</h1>
+
+    <div class="row">
+        <div class="col-lg-6">
+            @if (edited)
+            {
+                <div class="alert alert-success" role="status">Opslaget er rettet.</div> @* RS16 *@
+                <a class="share-button share-button-green" href="/annoncer/@Id">Se opslaget</a>
+            }
+            else
+            {
+                @if (listing.IsReserved || listing.IsGivenAway)
+                {
+                    @* RS5. Formularen tegnes stadig (W9), og API'et svarer 409, hvis man prøver alligevel. *@
+                    <div class="alert alert-warning" role="status">
+                        Opslaget er reserveret eller givet væk og kan ikke rettes. Frigiv reservationen først, hvis du
+                        vil rette det.
+                    </div>
+                }
+                @if (errors.Length > 0)
+                {
+                    <div class="alert alert-danger" role="alert">
+                        @foreach (var error in errors)
+                        {
+                            <div>@error</div>
+                        }
+                    </div>
+                }
+                <EditForm Model="Input" method="post" OnValidSubmit="Save" FormName="edit-listing">
+                    <DataAnnotationsValidator />
+                    <div class="form-floating mb-3">
+                        <InputText @bind-Value="Input.Title" id="Input.Title" class="form-control"
+                                   maxlength="@Listing.MaxTitleLength" aria-required="true" placeholder="Titel" />
+                        <label for="Input.Title">Titel</label>
+                        <ValidationMessage For="() => Input.Title" class="text-danger" />
+                    </div>
+                    <div class="form-floating mb-3">
+                        <InputTextArea @bind-Value="Input.Description" id="Input.Description"
+                                       class="form-control listing-description" maxlength="@Listing.MaxDescriptionLength"
+                                       placeholder="Beskrivelse" />
+                        <label for="Input.Description">Beskrivelse (frivillig)</label>
+                        <ValidationMessage For="() => Input.Description" class="text-danger" />
+                    </div>
+                    <div class="form-floating mb-3">
+                        <InputSelect @bind-Value="Input.Category" id="Input.Category" class="form-select" aria-required="true">
+                            <option value="">Vælg kategori</option>
+                            @foreach (var category in Enum.GetValues<ListingCategory>())
+                            {
+                                <option value="@category">@ListingCategoryText.Danish(category)</option>
+                            }
+                        </InputSelect>
+                        <label for="Input.Category">Kategori</label>
+                        <ValidationMessage For="() => Input.Category" class="text-danger" />
+                    </div>
+                    <div class="form-floating mb-3">
+                        <InputText @bind-Value="Input.City" id="Input.City" class="form-control"
+                                   maxlength="@Listing.MaxCityLength" autocomplete="address-level2"
+                                   aria-required="true" placeholder="By" />
+                        <label for="Input.City">By</label>
+                        <ValidationMessage For="() => Input.City" class="text-danger" />
+                    </div>
+                    <button type="submit" class="w-100 btn btn-lg btn-primary">Gem rettelser</button>
+                </EditForm>
+                <a class="share-button share-button-orange mt-3" href="/annoncer/@Id">Fortryd</a>
+            }
+        </div>
+    </div>
+}
+
+@code {
+    private ListingDetails? listing;
+    private bool failed;
+    private bool edited;
+    private string noun = "opslag";
+    private string[] errors = [];
+
+    [Parameter]
+    public int Id { get; set; }
+
+    [CascadingParameter]
+    private HttpContext HttpContext { get; set; } = default!;
+
+    [SupplyParameterFromForm]
+    private ListingFormModel? Input { get; set; }
+
+    private string? IdentityUserId => HttpContext.User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+    protected override async Task OnInitializedAsync()
+    {
+        var lookup = await ListingClient.GetAsync(Id, IdentityUserId, HttpContext.RequestAborted);
+        failed = lookup.Failed;
+
+        // RS2: et opslag, der ikke er ens eget, ser ud som et, der ikke findes (appens 404-side).
+        if (lookup.Listing is not { IsMine: true })
+        {
+            if (!failed)
+                Navigation.NotFound();
+            return;
+        }
+
+        listing = lookup.Listing;
+        noun = listing.Type == ListingType.Wanted ? "forespørgsel" : "annonce";
+
+        // Første visning: udfyld med de nuværende værdier. Ved et POST kommer værdierne fra formularen.
+        Input ??= new ListingFormModel
+        {
+            Title = listing.Title,
+            Description = listing.Description,
+            Category = listing.Category,
+            City = listing.City
+        };
+    }
+
+    private async Task Save()
+    {
+        // Ejeren kommer fra login-cookien, ikke fra formularen (RS3).
+        var identityUserId = IdentityUserId;
+        if (string.IsNullOrWhiteSpace(identityUserId) || Input is null)
+        {
+            errors = ["Du skal logge ind igen."];
+            return;
+        }
+
+        var result = await ListingClient.EditAsync(identityUserId, Id, new EditListingCommand
+        {
+            Title = Input.Title,
+            Description = Input.Description,
+            Category = Input.Category!.Value,
+            City = Input.City
+        }, HttpContext.RequestAborted);
+
+        if (result.Succeeded)
+            edited = true;
+        else
+            errors = result.Errors;
+    }
+}

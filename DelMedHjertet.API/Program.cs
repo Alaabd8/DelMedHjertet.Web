@@ -69,6 +69,18 @@ builder.Services.AddRateLimiter(options =>
                 QueueLimit = 0,
                 AutoReplenishment = true
             }));
+    // RS12: højst 30 rettelser og sletninger af egne opslag i timen pr. bruger tilsammen. Egen kvote, så rettelser
+    // ikke spiser af de 10 nye opslag i timen.
+    options.AddPolicy("edit-listing", context =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            context.User.FindFirst(JwtRegisteredClaimNames.Sub)?.Value ?? "anonymous",
+            _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 30,
+                Window = TimeSpan.FromHours(1),
+                QueueLimit = 0,
+                AutoReplenishment = true
+            }));
     // RV9: højst 20 reservationsforsøg i timen pr. bruger (også mislykkede tæller). Brugeren kendes fra tokenets "sub".
     options.AddPolicy("reserve", context =>
         RateLimitPartition.GetFixedWindowLimiter(
@@ -126,7 +138,14 @@ if (app.Environment.IsDevelopment())
     await db.Database.MigrateAsync();
 }
 
-app.UseExceptionHandler();
+// RS15: en for stor forespørgsel ([RequestSizeLimit]) giver 413 og ikke 500. Fejlhåndteringen bruger undtagelsens egen
+// statuskode, når det er en BadHttpRequestException. Alle andre fejl giver stadig 500 uden interne detaljer.
+app.UseExceptionHandler(new ExceptionHandlerOptions
+{
+    StatusCodeSelector = exception => exception is BadHttpRequestException badRequest
+        ? badRequest.StatusCode
+        : StatusCodes.Status500InternalServerError
+});
 if (app.Environment.IsDevelopment()) app.MapOpenApi();
 app.UseHttpsRedirection();
 app.UseAuthentication();

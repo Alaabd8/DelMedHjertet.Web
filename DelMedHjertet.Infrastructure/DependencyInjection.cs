@@ -75,6 +75,10 @@ public static class DependencyInjection
         services.AddScoped<ListActiveListingsQueryHandler>();
         services.AddScoped<ListMyListingsQueryHandler>();
 
+        // Redigér og slet egne opslag (RS). Redigér bruger IReservationRepository (RS5), som er registreret ovenfor.
+        services.AddScoped<EditListingCommandHandler>();
+        services.AddScoped<DeleteListingCommandHandler>();
+
         // Admin. IUserRoles kommer fra AddRegistrationInfrastructure.
         services.AddScoped<IAdminListingQueries, AdminListingQueries>();
         services.AddScoped<ListAllListingsQueryHandler>();

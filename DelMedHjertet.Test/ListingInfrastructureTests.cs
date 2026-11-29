@@ -32,6 +32,21 @@ public class ListingInfrastructureTests
     }
 
     [Fact]
+    public void EditAndDeleteHandlersCanBeCreated() // RS
+    {
+        // EditListingCommandHandler skal bruge IReservationRepository (RS5) og må heller ikke afhænge af, at
+        // AddReservationInfrastructure er kaldt.
+        var services = Services();
+        services.AddListingInfrastructure();
+
+        using var provider = services.BuildServiceProvider();
+        using var scope = provider.CreateScope();
+
+        Assert.NotNull(scope.ServiceProvider.GetRequiredService<EditListingCommandHandler>());
+        Assert.NotNull(scope.ServiceProvider.GetRequiredService<DeleteListingCommandHandler>());
+    }
+
+    [Fact]
     public void ReservationRepositoryIsRegisteredOnceWhenBothFeaturesAreAdded()
     {
         var services = Services();

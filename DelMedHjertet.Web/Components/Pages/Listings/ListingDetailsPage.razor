@@ -11,7 +11,14 @@
 @inject ReservationApiClient ReservationClient
 @inject NavigationManager Navigation
 
-@if (lookup is null)
+@if (deletedTitle is not null)
+{
+    <PageTitle>Opslaget er slettet</PageTitle>
+    <h1>Opslaget er slettet</h1>
+    <div class="alert alert-success" role="status"><strong>@deletedTitle</strong> er slettet.</div> @* RS16 *@
+    <a class="share-button share-button-green" href="/Account/Manage/MineOpslag">Til Mine opslag</a>
+}
+else if (lookup is null)
 {
     <PageTitle>Annonce</PageTitle>
 }
@@ -43,6 +50,45 @@ else if (lookup.Listing is { } listing)
         @if (listing.IsMine)
         {
             <p class="listing-meta">Det er din egen annonce. Se alle dine opslag på <a href="/Account/Manage/MineOpslag">Mine opslag</a>.</p>
+        }
+
+        @if (deletion is { Succeeded: false })
+        {
+            <div class="alert alert-warning" role="status">@deletion.Error</div>
+        }
+
+        @* Redigér og slet (RS). Knapperne vises kun for ejeren. API'et tjekker det igen (RS2). Begge formularer
+           tegnes altid for indloggede (W9), så et dobbeltklik når frem og får en venlig besked. *@
+        @if (IsLoggedIn)
+        {
+            <form method="post" @onsubmit="AskDelete" @formname="ask-delete-listing">
+                <AntiforgeryToken />
+                @if (listing.IsMine && !confirmDelete)
+                {
+                    @if (!listing.IsReserved && !listing.IsGivenAway) @* RS5 *@
+                    {
+                        <a class="share-button share-button-green" href="/annoncer/@listing.Id/rediger">Redigér</a>
+                    }
+                    <button type="submit" class="share-button share-button-orange">Slet</button>
+                }
+            </form>
+
+            @* RS10: andet trin. Først her sendes sletningen til API'et. *@
+            <form method="post" @onsubmit="Delete" @formname="delete-listing">
+                <AntiforgeryToken />
+                @if (listing.IsMine && confirmDelete)
+                {
+                    <div class="alert alert-warning" role="alert">
+                        <p>Vil du slette <strong>@listing.Title</strong>? Det kan ikke fortrydes.</p>
+                        @if (listing.IsReserved)
+                        {
+                            <p>Opslaget er reserveret. Reservationen bliver også slettet.</p>
+                        }
+                        <button type="submit" class="share-button share-button-orange">Ja, slet</button>
+                        <a class="share-button share-button-green" href="/annoncer/@listing.Id">Fortryd</a>
+                    </div>
+                }
+            </form>
         }
 
         @* Kun ejeren og den, der reserverede, får reservedBy fra API'et (RV15, RV16). Alle andre ser kun mærket. *@
@@ -144,6 +190,9 @@ else if (lookup.Failed)
     private ReservationDetails? reservedBy;
     private CancelReservationResult? cancellation;
     private MarkPickedUpResult? pickUp;
+    private DeleteListingResult? deletion;
+    private bool confirmDelete;
+    private string? deletedTitle;
 
     [Parameter]
     public int Id { get; set; }
@@ -219,5 +268,26 @@ else if (lookup.Failed)
 
         // Hent igen, så "Givet væk" vises, og alle knapper forsvinder (MA5).
         await LoadAsync();
+    }
+
+    // Første tryk på "Slet" viser kun bekræftelsen (RS10). Intet sendes til API'et.
+    private void AskDelete() => confirmDelete = true;
+
+    private async Task Delete()
+    {
+        // Ejeren kommer fra login-cookien, ikke fra formularen (RS3).
+        var identityUserId = IdentityUserId;
+        if (string.IsNullOrWhiteSpace(identityUserId))
+        {
+            deletion = new DeleteListingResult(DeleteListingOutcome.NotFound, "Du skal logge ind igen.");
+            return;
+        }
+
+        var title = lookup?.Listing?.Title;
+        deletion = await ListingClient.DeleteAsync(identityUserId, Id, HttpContext.RequestAborted);
+        if (deletion.Succeeded)
+            deletedTitle = title ?? "Opslaget";
+        else
+            await LoadAsync();
     }
 }

@@ -44,6 +44,27 @@ public class Listing : EntityBase
         CreatedAtUtc = createdAtUtc;
     }
 
+    // Ejeren retter sit opslag (RS4, RS6). Samme regler som ved oprettelse. Alt tjekkes, før noget ændres, så en fejl
+    // ikke efterlader et halvt rettet opslag. Ejer, type, status og tidspunkt kan ikke ændres her (RS3). Et fjernet
+    // opslag kan ikke rettes (RS9). Om opslaget er reserveret (RS5), og hvem der er ejer (RS2), afgøres i Application,
+    // fordi Listing ikke kender reservationer eller login.
+    public void Edit(string title, string? description, ListingCategory category, string city)
+    {
+        if (Status != ListingStatus.Active)
+            throw new InvalidOperationException("Kun et aktivt opslag kan rettes.");
+        if (!Enum.IsDefined(category))
+            throw new ArgumentException("Vælg en gyldig kategori.", nameof(category));
+
+        var validTitle = ValidText(title, MinTitleLength, MaxTitleLength, "Titel", nameof(title));
+        var validDescription = ValidDescription(description);
+        var validCity = ValidText(city, MinCityLength, MaxCityLength, "By", nameof(city));
+
+        Title = validTitle;
+        Description = validDescription;
+        Category = category;
+        City = validCity;
+    }
+
     // Blød sletning (AD7, beslutning 4): opslaget får status Removed i stedet for at blive slettet, så der er spor af
     // det. Hvem der må fjerne, afgøres i Application (AD4). Domænet kender ikke roller.
     public void Remove()

@@ -2,7 +2,6 @@
 @page "/foresporgsler/opret"
 @attribute [Authorize]
 
-@using System.ComponentModel.DataAnnotations
 @using System.Security.Claims
 @using DelMedHjertet.Application.Listings
 @using DelMedHjertet.Domain.Listings
@@ -97,7 +96,7 @@
     private HttpContext HttpContext { get; set; } = default!;
 
     [SupplyParameterFromForm]
-    private InputModel Input { get; set; } = default!;
+    private ListingFormModel Input { get; set; } = default!;
 
     protected override void OnInitialized()
     {
@@ -134,25 +133,5 @@
         }
         else
             errors = result.Errors;
-    }
-
-    // Kun for brugervenlighed. API'et og Domain validerer altid igen (A12).
-    private sealed class InputModel
-    {
-        [Required(ErrorMessage = "Skriv en titel.")]
-        [StringLength(Listing.MaxTitleLength, MinimumLength = Listing.MinTitleLength,
-            ErrorMessage = "Titlen skal være mellem {2} og {1} tegn.")]
-        public string Title { get; set; } = "";
-
-        [StringLength(Listing.MaxDescriptionLength, ErrorMessage = "Beskrivelsen må højst være {1} tegn.")]
-        public string? Description { get; set; }
-
-        [Required(ErrorMessage = "Vælg en kategori.")]
-        public ListingCategory? Category { get; set; }
-
-        [Required(ErrorMessage = "Skriv en by.")]
-        [StringLength(Listing.MaxCityLength, MinimumLength = Listing.MinCityLength,
-            ErrorMessage = "Byen skal være mellem {2} og {1} tegn.")]
-        public string City { get; set; } = "";
     }
 }
