@@ -6,7 +6,8 @@ public interface IReservationRepository
 {
     Task<Reservation?> GetByIdAsync(int id, CancellationToken cancellationToken = default);
 
-    // Kaster ListingAlreadyReservedException, hvis databasen allerede har en aktiv reservation (RV6).
+    // Kaster ListingAlreadyReservedException, hvis databasen allerede har en aktiv reservation (RV6), og
+    // ListingDeletedException, hvis opslaget blev slettet i samme øjeblik (K2).
     Task AddAsync(Reservation reservation, CancellationToken cancellationToken = default);
 
     // Kaster ReservationChangedException, hvis en anden har ændret reservationens status i mellemtiden (X1).

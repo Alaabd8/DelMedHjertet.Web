@@ -79,8 +79,8 @@ kategori, by og `IsMine`. Redigér-siden bruger det til at udfylde formularen.
 - To faner, der retter samme opslag, giver "sidste gemte vinder". Det er ufarligt, fordi det er ejerens egne data.
 - En reservation og en rettelse i præcis samme øjeblik: rettelsen kan blive gemt lige efter reservationen. Meget
   sjældent, fordi ejeren normalt ikke retter, mens andre reserverer.
-- En reservation og en sletning i præcis samme øjeblik: reservationen kan fejle med en generel fejlbesked, fordi
-  opslaget ikke findes længere. Ingen data går tabt.
+- En reservation og en sletning i præcis samme øjeblik: fundet som K2 og rettet. Reservationen får "Annoncen
+  findes ikke" (404). Se `rediger-slet-annonce-sikkerhed.md`.
 
 ## Test og kontrol
 - **Automatiske tests (xUnit):** `Listing.Edit` (gyldige og ugyldige værdier, fjernet opslag, ejer og type uændret).

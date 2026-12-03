@@ -44,7 +44,7 @@ Automatiske tests: 33 nye (8 i Domain, 24 i Application, 1 i Infrastructure). I 
 | # | Alvor | Fund | Status | Beslutning |
 |---|---|---|---|---|
 | K1 | Lav | **For stor forespørgsel gav 500 i stedet for 413.** `[RequestSizeLimit]` afviste forespørgslen korrekt, men den fælles fejlhåndtering (`UseExceptionHandler`) lavede alle undtagelser om til 500. Fejlen fandtes også i Opret og registreringen, men var aldrig afprøvet (A04, A05) | Bekræftet (afprøvet) | **Rettet** på Alaas ønske: `StatusCodeSelector` bruger statuskoden fra `BadHttpRequestException`. Afprøvet: `PUT` og `POST /api/listings` over 32 KB og `POST /api/users` over 8 KB gav 413. Andre fejl giver stadig 500 uden detaljer |
-| K2 | Lav | Reserverer nogen i præcis samme øjeblik, som ejeren sletter, afviser databasens fremmednøgle reservationen (SQL-fejl 547). `ReservationRepository.AddAsync` oversætter kun fejl fra det unikke indeks, så brugeren får en generel fejlbesked (500). Ingen data går tabt | Bekræftet (koden), ikke afprøvet | Forslag: accepter. Meget sjældent, og resultatet er rigtigt (ingen reservation på et slettet opslag) |
+| K2 | Lav | Reserverer nogen i præcis samme øjeblik, som ejeren sletter, afviser databasens fremmednøgle reservationen (SQL-fejl 547), eller de to låser hinanden (deadlock, SQL-fejl 1205). Begge endte som en generel fejl (500). Ingen data gik tabt | **Bekræftet (afprøvet 2026-12-03)**: 30 samtidige runder gav 500 i 28. API-loggen viste fremmednøglefejlen `FK_Reservations_Listings_ListingId` | **Rettet** på Alaas ønske: `ReservationRepository` oversætter fremmednøglefejlen til `ListingDeletedException`, og handleren svarer "Annoncen findes ikke" (404). Et deadlock (set i 1 runde efter første rettelse) prøves igen én gang. Afprøvet igen: 2 × 30 runder gav 0 × 500 (59 × 404 og 1 × 200, hvor reservationen nåede først og blev slettet med opslaget). 0 reservationer tilbage. 1 ny test. Selve genforsøget ved deadlock opstod ikke i de 60 runder og er derfor ikke set i aktion |
 | K3 | Lav | Den, der har reserveret, får ingen besked, når ejeren sletter opslaget. Reservationen forsvinder bare | Bekræftet (koden) | Forslag: accepter. Samme som i dag, når en ejer sletter sin konto. Appen har ingen notifikationer |
 | K4 | Lav | Et dobbeltklik på "Ja, slet" giver appens 404-side i stedet for en venlig besked, fordi opslaget allerede er væk, når andet klik når frem | Sandsynligt (koden) | Forslag: accepter. Sletningen er sket, og 404 er korrekt |
 | K5 | Info | RS9 forhindrer ejeren i at slette et opslag, som admin har fjernet. Men sletter ejeren hele sin konto, slettes alle opslag, også de fjernede (cascade fra før). Retten til at blive glemt vejer her tungere end sporet af admins indgriben | Bekræftet (koden) | Forslag: accepter. Sporet ligger også i revisionsloggen (AD12) |
@@ -59,7 +59,8 @@ tekst), ændring af tilstand med GET (Slet kræver to POST-trin), titel eller be
 | Fund | Forslag | Størrelse |
 |---|---|---|
 | K1 | ~~Ret~~ Rettet og afprøvet på Alaas ønske | Gjort |
-| K2, K3, K4, K5 | Accepter som kendte begrænsninger | Ingen |
+| K2 | ~~Accepter~~ Rettet og afprøvet på Alaas ønske | Gjort |
+| K3, K4, K5 | Accepter som kendte begrænsninger | Ingen |
 
 ## Vigtig lærdom (fag 1)
 - **Afprøv mod den kørende app (igen):** `[RequestSizeLimit]` stod på Opret, så koden så rigtig ud. Først en rigtig
@@ -81,7 +82,7 @@ beslutninger og afprøvede Web i browseren.
 | Fund | Beslutning | Begrundelse |
 |---|---|---|
 | K1 500 i stedet for 413 | Rettet | ... |
-| K2 reservation og sletning samtidig | ... | ... |
+| K2 reservation og sletning samtidig | Rettet | ... |
 | K3 ingen besked til den, der reserverede | ... | ... |
 | K4 dobbeltklik på "Ja, slet" | ... | ... |
 | K5 kontosletning sletter fjernede opslag | ... | ... |

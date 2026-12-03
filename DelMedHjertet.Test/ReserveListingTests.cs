@@ -171,6 +171,18 @@ public class ReserveListingTests
         Assert.Equal(ReserveListingOutcome.AlreadyReserved, result.Outcome);
     }
 
+    [Fact]
+    public async Task ListingDeletedAtTheSameTimeGivesNotFound() // K2
+    {
+        // Tjekket fandt opslaget, men ejeren slettede det, før reservationen blev gemt. Fremmednøglen afviser.
+        reservations.ThrowDeletedOnAdd = true;
+
+        var result = await Handler().HandleAsync(ReserverIdentity, 42);
+
+        Assert.Equal(ReserveListingResult.NotFound, result);
+        Assert.Empty(reservations.Saved);
+    }
+
     private class FakeUsers(params User[] stored) : IUserRepository
     {
         public Task<User?> GetByIdentityUserIdAsync(string identityUserId,
@@ -213,6 +225,7 @@ public class ReserveListingTests
         public Reservation? ActiveAfterConflict { get; set; }
         public int ActiveByUser { get; set; }
         public bool ThrowConflictOnAdd { get; set; }
+        public bool ThrowDeletedOnAdd { get; set; }
         public List<Reservation> Saved { get; } = [];
         private bool conflictHappened;
 
@@ -240,6 +253,8 @@ public class ReserveListingTests
                 conflictHappened = true;
                 throw new ListingAlreadyReservedException(new Exception("unik-fejl fra databasen"));
             }
+            if (ThrowDeletedOnAdd)
+                throw new ListingDeletedException(new Exception("fremmednøglefejl fra databasen"));
             reservation.Id = NewId; // som databasen ville gøre
             Saved.Add(reservation);
             return Task.CompletedTask;

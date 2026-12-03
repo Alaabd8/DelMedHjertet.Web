@@ -16,7 +16,7 @@ public class ReservationRepository(DelMedHjertetDbContext db) : IReservationRepo
         db.Reservations.Add(reservation);
         try
         {
-            await db.SaveChangesAsync(cancellationToken);
+            await SaveWithOneRetryOnDeadlockAsync(cancellationToken);
         }
         catch (DbUpdateException exception) when (
             exception.InnerException is SqlException { Number: 2601 or 2627 })
@@ -25,6 +25,35 @@ public class ReservationRepository(DelMedHjertetDbContext db) : IReservationRepo
             db.Entry(reservation).State = EntityState.Detached;
             throw new ListingAlreadyReservedException(exception);
         }
+        catch (DbUpdateException exception) when (exception.InnerException is SqlException { Number: 547 } sql
+            && sql.Message.Contains("FK_Reservations_Listings_ListingId"))
+        {
+            // K2: fremmednøglen afviste reservationen, fordi opslaget blev slettet i samme øjeblik.
+            db.Entry(reservation).State = EntityState.Detached;
+            throw new ListingDeletedException(exception);
+        }
+    }
+
+    // K2: sletning af opslaget (med cascade) og gemning af reservationen kan låse hinanden (deadlock, SQL-fejl 1205).
+    // SQL Server ruller den ene tilbage, så den kan trygt prøves igen én gang. Så afgør fremmednøglen eller indekset.
+    private async Task SaveWithOneRetryOnDeadlockAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            await db.SaveChangesAsync(cancellationToken);
+        }
+        catch (Exception exception) when (IsDeadlock(exception))
+        {
+            await db.SaveChangesAsync(cancellationToken);
+        }
+    }
+
+    private static bool IsDeadlock(Exception? exception)
+    {
+        for (; exception is not null; exception = exception.InnerException)
+            if (exception is SqlException { Number: 1205 })
+                return true;
+        return false;
     }
 
     public async Task UpdateAsync(Reservation reservation, CancellationToken cancellationToken = default)

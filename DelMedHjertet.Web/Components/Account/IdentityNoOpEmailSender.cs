@@ -4,7 +4,8 @@ using Microsoft.AspNetCore.Identity.UI.Services;
 
 namespace DelMedHjertet.Web.Components.Account
 {
-    // Remove the "else if (EmailSender is IdentityNoOpEmailSender)" block from RegisterConfirmation.razor after updating with a real implementation.
+    // Sender ingen mails. Når en rigtig mailafsender kommer, skal blokken med IdentityNoOpEmailSender i
+    // RegisterConfirmation.razor fjernes.
     internal class IdentityNoOpEmailSender : IEmailSender<ApplicationUser>
     {
         private readonly IEmailSender emailSender = new NoOpEmailSender();
