@@ -58,7 +58,7 @@ else
         }
         else if (Environment.IsDevelopment() && EmailSender is IdentityNoOpEmailSender)
         {
-            // Once you add a real email sender, you should remove this code that lets you confirm the account
+            // Fjern denne kode, der lader brugeren bekræfte kontoen uden mail, når en rigtig mailafsender kommer
             var userId = await UserManager.GetUserIdAsync(user);
             var code = await UserManager.GenerateEmailConfirmationTokenAsync(user);
             code = WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes(code));

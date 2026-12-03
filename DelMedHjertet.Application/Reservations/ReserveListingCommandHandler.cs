@@ -60,6 +60,11 @@ public class ReserveListingCommandHandler(
                 ? ReserveListingResult.GivenAway
                 : ReserveListingResult.AlreadyReserved;
         }
+        catch (ListingDeletedException)
+        {
+            // K2: ejeren slettede opslaget i samme øjeblik. Samme svar, som hvis det allerede var væk (RV10).
+            return ReserveListingResult.NotFound;
+        }
 
         return ReserveListingResult.Reserved(reservation.Id);
     }

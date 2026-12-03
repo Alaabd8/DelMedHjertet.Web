@@ -33,9 +33,9 @@ public class IdentityUserRegistration(
         catch (DbUpdateException exception) when (
             exception.InnerException is SqlException { Number: 2601 or 2627 })
         {
-            // The database unique index also protects concurrent registrations.
+            // Det unikke indeks i databasen beskytter også mod to samtidige oprettelser med samme e-mail.
             return RegistrationResult.Failure("Brugeren kunne ikke oprettes med de angivne oplysninger.");
         }
-        // Disposal rolls back both writes if validation, a DB operation or commit fails.
+        // Fejler validering, databasen eller commit, ruller transaktionen begge gemninger tilbage.
     }
 }

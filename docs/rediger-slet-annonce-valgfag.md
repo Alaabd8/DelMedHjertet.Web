@@ -28,8 +28,9 @@ Oversigt over, hvor featuren Redigér og slet egne opslag bruger de tre valgfag.
 | Rate limiting pr. bruger og størrelsesgrænse | RS12, RS15 | A04 |
 | Neutral logning | RS13 | A09 |
 | Fejlhåndtering giver den rigtige statuskode uden detaljer (413 i stedet for 500) | K1 (rettet) | A05 |
+| Samtidig reservation og sletning giver "findes ikke" (404) i stedet for 500 | K2 (rettet) | A04 |
 
-**Kendte begrænsninger:** samtidig reservation og sletning giver en generel fejl (K2), ingen besked til den, der
+**Kendte begrænsninger:** ingen besked til den, der
 reserverede (K3), og et dobbeltklik på "Ja, slet" giver 404-siden (K4).
 
 ## Fag 1: AI som din digitale sikkerhedspartner
@@ -38,7 +39,9 @@ reserverede (K3), og et dobbeltklik på "Ja, slet" giver 404-siden (K4).
 - **AI fandt en gammel fejl ved at afprøve kravet om størrelse (K1):** grænsen virkede, men svaret var 500. Fejlen
   fandtes også i Opret og registreringen. AI viste to muligheder, og Alaa valgte at rette den.
 - **AI læste koden for samtidighed** og fandt, at en reservation i samme øjeblik som en sletning giver en generel fejl
-  (K2), fordi kun det unikke indeks oversættes, ikke fremmednøglen.
+  (K2), fordi kun det unikke indeks oversættes, ikke fremmednøglen. Det blev bagefter afprøvet med 30 samtidige
+  runder: 28 gav 500, og ingen data gik tabt. Alaa valgte at rette det. Efter rettelsen gav 2 × 30 runder
+  0 × 500. Undervejs dukkede et deadlock op, som også blev håndteret.
 - **AI opdagede sin egen testfejl:** den første oprydning fejlede (`QUOTED_IDENTIFIER`). Det blev opdaget, fordi
   scriptet talte testbrugerne bagefter, og der blev ryddet op, før noget andet. Alaas egne data blev ikke rørt.
 - **Menneskelig vurdering (Alaa):** valgte at bygge featuren, godkendte de fem beslutninger, valgte at rette K1 og
