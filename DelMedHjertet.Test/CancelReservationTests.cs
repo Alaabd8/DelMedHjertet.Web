@@ -34,7 +34,7 @@ public class CancelReservationTests
     }
 
     [Fact]
-    public async Task ReserverCanCancel() // AR2
+    public async Task ReserverCanCancel()
     {
         var result = await Handler(active).HandleAsync(ReserverIdentity, 42);
 
@@ -42,11 +42,11 @@ public class CancelReservationTests
         Assert.Equal(CancelledBy.Reserver, result.CancelledBy);
         var saved = Assert.Single(reservations.Updated);
         Assert.Equal(ReservationStatus.Cancelled, saved.Status);
-        Assert.Equal(Now.UtcDateTime, saved.CancelledAtUtc); // serverens tid
+        Assert.Equal(Now.UtcDateTime, saved.CancelledAtUtc);
     }
 
     [Fact]
-    public async Task OwnerCanCancel() // AR3
+    public async Task OwnerCanCancel()
     {
         var result = await Handler(active).HandleAsync(OwnerIdentity, 42);
 
@@ -56,7 +56,7 @@ public class CancelReservationTests
     }
 
     [Theory]
-    [InlineData(StrangerIdentity)] // AR4
+    [InlineData(StrangerIdentity)]
     [InlineData("ukendt-bruger")]
     [InlineData("")]
     public async Task EveryoneElseGetsNotFoundAndNothingIsSaved(string identityUserId)
@@ -69,7 +69,7 @@ public class CancelReservationTests
     }
 
     [Fact]
-    public async Task NoActiveReservationGivesTheSameNotFound() // AR8, og samme svar som AR4
+    public async Task NoActiveReservationGivesTheSameNotFound()
     {
         var noReservation = await Handler(current: null).HandleAsync(OwnerIdentity, 42);
         var stranger = await Handler(active).HandleAsync(StrangerIdentity, 42);
@@ -123,7 +123,7 @@ public class CancelReservationTests
     }
 
     [Fact]
-    public async Task OtherPartyCancelledAtTheSameTimeGivesNotFound() // X1
+    public async Task OtherPartyCancelledAtTheSameTimeGivesNotFound()
     {
         // Begge læser reservationen som aktiv. Den anden part gemmer først, så databasen afviser denne gemning.
         var handler = Handler(active);

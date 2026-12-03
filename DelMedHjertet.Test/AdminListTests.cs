@@ -23,7 +23,7 @@ public class AdminListTests
     [Theory]
     [InlineData(UserIdentity)]
     [InlineData("")]
-    public async Task NonAdminGetsNoListingsAndNothingIsRead(string identityUserId) // AD3, AD4
+    public async Task NonAdminGetsNoListingsAndNothingIsRead(string identityUserId)
     {
         var queries = new FakeListingQueries([ListingRow(1)]);
 
@@ -34,7 +34,7 @@ public class AdminListTests
     [Theory]
     [InlineData(UserIdentity)]
     [InlineData("")]
-    public async Task NonAdminGetsNoUsersAndNothingIsRead(string identityUserId) // AD3, AD4
+    public async Task NonAdminGetsNoUsersAndNothingIsRead(string identityUserId)
     {
         var queries = new FakeUserQueries([UserRow(1)]);
 
@@ -43,7 +43,7 @@ public class AdminListTests
     }
 
     [Fact]
-    public async Task ListingsArePagedBy20() // AD6
+    public async Task ListingsArePagedBy20()
     {
         var queries = new FakeListingQueries(Enumerable.Range(1, 41).Select(ListingRow).ToList());
 
@@ -58,7 +58,7 @@ public class AdminListTests
     }
 
     [Fact]
-    public async Task UsersArePagedBy20() // AD8
+    public async Task UsersArePagedBy20()
     {
         var queries = new FakeUserQueries(Enumerable.Range(1, 5).Select(UserRow).ToList());
 
@@ -86,7 +86,7 @@ public class AdminListTests
     }
 
     [Fact]
-    public void UserSummaryHasNoPasswordHashOrSecurityStamp() // AD8, feltlås
+    public void UserSummaryHasNoPasswordHashOrSecurityStamp()
     {
         var names = typeof(AdminUserSummary).GetProperties()
             .Select(property => property.Name)
@@ -95,7 +95,7 @@ public class AdminListTests
     }
 
     [Fact]
-    public void ListingSummaryHasNoOwnerIdOrEmail() // AD6, feltlås
+    public void ListingSummaryHasNoOwnerIdOrEmail()
     {
         var names = typeof(AdminListingSummary).GetProperties()
             .Select(property => property.Name)

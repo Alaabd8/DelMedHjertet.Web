@@ -1,10 +1,9 @@
-using System.Net;
-using System.Net.Http.Headers;
-using System.Net.Http.Json;
-using System.Text.Json;
 using DelMedHjertet.Application.Listings;
 using DelMedHjertet.Application.Users;
 using DelMedHjertet.Web.ApiTokens;
+using System.Net;
+using System.Net.Http.Headers;
+using System.Text.Json;
 
 namespace DelMedHjertet.Web.Admin;
 
@@ -13,7 +12,7 @@ namespace DelMedHjertet.Web.Admin;
 public class AdminApiClient(HttpClient client, ApiTokenIssuer tokens, ILogger<AdminApiClient> logger)
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
-    private const string TooMany = "Du har lavet mange admin-handlinger. Prøv igen om en time."; // AD15
+    private const string TooMany = "Du har lavet mange admin-handlinger. Prøv igen om en time.";
 
     public Task<AdminListingPage?> GetListingsAsync(string identityUserId, int page,
         CancellationToken cancellationToken = default) =>
@@ -77,7 +76,6 @@ public class AdminApiClient(HttpClient client, ApiTokenIssuer tokens, ILogger<Ad
         }
     }
 
-    // null betyder, at listen ikke kunne hentes (ingen adgang, for mange kald eller fejl). Siden viser en besked.
     private async Task<T?> GetAsync<T>(string identityUserId, string path, CancellationToken cancellationToken)
         where T : class
     {

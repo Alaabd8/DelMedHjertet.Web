@@ -18,7 +18,7 @@ public class UpdateNameTests
     }
 
     [Fact]
-    public async Task ChangesOwnNameTrimmed() // MS4
+    public async Task ChangesOwnNameTrimmed()
     {
         var result = await Handler().HandleAsync(AlaaIdentity, new UpdateNameCommand { Name = "  Alaa Hadi " });
 
@@ -30,7 +30,7 @@ public class UpdateNameTests
     [Theory]
     [InlineData("")]
     [InlineData("   ")]
-    public async Task EmptyNameIsRejectedAndNothingIsSaved(string name) // MS4
+    public async Task EmptyNameIsRejectedAndNothingIsSaved(string name)
     {
         var result = await Handler().HandleAsync(AlaaIdentity, new UpdateNameCommand { Name = name });
 
@@ -40,7 +40,7 @@ public class UpdateNameTests
     }
 
     [Fact]
-    public async Task TooLongNameIsRejected() // MS4
+    public async Task TooLongNameIsRejected()
     {
         var result = await Handler().HandleAsync(AlaaIdentity,
             new UpdateNameCommand { Name = new string('a', User.MaxNameLength + 1) });

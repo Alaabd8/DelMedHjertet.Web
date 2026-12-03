@@ -41,7 +41,7 @@ public class ListMyListingsTests
     }
 
     [Fact]
-    public async Task ShowsStatusAndWhoReservedOrGotIt() // MS9, løser Y2
+    public async Task ShowsStatusAndWhoReservedOrGotIt()
     {
         var mine = await Handler().HandleAsync(OwnerIdentity);
 
@@ -49,14 +49,14 @@ public class ListMyListingsTests
         Assert.Equal((MyListingStatus.Available, (string?)null), Find(mine, 1));
         Assert.Equal((MyListingStatus.Reserved, "Bente"), Find(mine, 2));
         Assert.Equal((MyListingStatus.GivenAway, "Bente"), Find(mine, 3));
-        Assert.Equal((MyListingStatus.Available, (string?)null), Find(mine, 4)); // en forespørgsel
+        Assert.Equal((MyListingStatus.Available, (string?)null), Find(mine, 4));
     }
 
     [Fact]
-    public async Task RemovedByAdminIsShownAsRemoved() // AD7
+    public async Task RemovedByAdminIsShownAsRemoved()
     {
         var handler = Handler();
-        reserveret.Remove(); // har en aktiv reservation, men fjernet vinder
+        reserveret.Remove();
 
         var mine = await handler.HandleAsync(OwnerIdentity);
 
@@ -65,7 +65,7 @@ public class ListMyListingsTests
     }
 
     [Fact]
-    public async Task AsksOnlyForTheLoggedInUsersListingsAndAtMost50() // MS10, beslutning 5
+    public async Task AsksOnlyForTheLoggedInUsersListingsAndAtMost50()
     {
         await Handler().HandleAsync(OwnerIdentity);
 

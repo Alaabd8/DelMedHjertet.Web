@@ -4,7 +4,7 @@ namespace DelMedHjertet.Application.Listings;
 
 public class ListAllListingsQueryHandler(IUserRoles roles, IAdminListingQueries queries)
 {
-    public const int PageSize = 20; // AD6
+    public const int PageSize = 20;
     public const int MaxPage = int.MaxValue / PageSize;
 
     // identityUserId er den, der spørger (fra tokenet). Returnerer null, hvis den ikke er admin (AD3, AD4).

@@ -38,7 +38,7 @@ public class EditListingTests
     }
 
     [Fact]
-    public async Task OwnerEditsListing() // RS4, RS6
+    public async Task OwnerEditsListing()
     {
         var result = await Handler().HandleAsync(OwnerIdentity, 42, ValidCommand());
 
@@ -47,15 +47,15 @@ public class EditListingTests
         Assert.Equal("Brun", sofa.Description);
         Assert.Equal(ListingCategory.Other, sofa.Category);
         Assert.Equal("Vejle", sofa.City);
-        Assert.Equal(Created, sofa.CreatedAtUtc); // springer ikke op øverst i listen
+        Assert.Equal(Created, sofa.CreatedAtUtc);
         Assert.Same(sofa, Assert.Single(listings.Updated));
     }
 
     [Fact]
-    public async Task OwnerCanAlsoEditARequest() // beslutning 1
+    public async Task OwnerCanAlsoEditARequest()
     {
         var wanted = new Listing(7, ListingType.Wanted, "Cykel", "", ListingCategory.Other, "Odense", Created)
-            { Id = 43 };
+        { Id = 43 };
 
         var result = await Handler(null, wanted).HandleAsync(OwnerIdentity, 43, ValidCommand());
 
@@ -64,7 +64,7 @@ public class EditListingTests
     }
 
     [Fact]
-    public async Task StrangerGetsNotFoundAndNothingChanges() // RS2
+    public async Task StrangerGetsNotFoundAndNothingChanges()
     {
         var result = await Handler().HandleAsync(StrangerIdentity, 42, ValidCommand());
 
@@ -74,7 +74,7 @@ public class EditListingTests
     }
 
     [Fact]
-    public async Task StrangerCannotSeeWhetherListingExists() => // RS2
+    public async Task StrangerCannotSeeWhetherListingExists() =>
         Assert.Equal(await Handler().HandleAsync(StrangerIdentity, 42, ValidCommand()),
             await Handler().HandleAsync(StrangerIdentity, 999, ValidCommand()));
 
@@ -91,17 +91,17 @@ public class EditListingTests
     [InlineData(0)]
     [InlineData(-1)]
     [InlineData(999)]
-    public async Task UnknownIdIsNotFound(int listingId) => // RS14
+    public async Task UnknownIdIsNotFound(int listingId) =>
         Assert.Equal(EditListingResult.NotFound, await Handler().HandleAsync(OwnerIdentity, listingId, ValidCommand()));
 
     [Theory]
     [InlineData("")]
     [InlineData("identity-findes-ikke")]
-    public async Task MissingOrUnknownUserIsNotFound(string identityUserId) => // RS1
+    public async Task MissingOrUnknownUserIsNotFound(string identityUserId) =>
         Assert.Equal(EditListingResult.NotFound, await Handler().HandleAsync(identityUserId, 42, ValidCommand()));
 
     [Fact]
-    public async Task ListingRemovedByAdminIsNotFound() // RS9
+    public async Task ListingRemovedByAdminIsNotFound()
     {
         var handler = Handler();
         sofa.Remove();
@@ -111,20 +111,20 @@ public class EditListingTests
     }
 
     [Fact]
-    public async Task InvalidValuesGiveAllErrorsAndNothingChanges() // RS4
+    public async Task InvalidValuesGiveAllErrorsAndNothingChanges()
     {
         var command = new EditListingCommand { Title = "ab", Category = (ListingCategory)99, City = "A" };
 
         var result = await Handler().HandleAsync(OwnerIdentity, 42, command);
 
         Assert.Equal(EditListingOutcome.Invalid, result.Outcome);
-        Assert.Equal(3, result.Errors.Length); // titel, kategori og by
+        Assert.Equal(3, result.Errors.Length);
         Assert.Equal("Sofa", sofa.Title);
         Assert.Empty(listings.Updated);
     }
 
     [Fact]
-    public async Task ReservedListingIsLocked() // RS5
+    public async Task ReservedListingIsLocked()
     {
         var result = await Handler(Reservation.Create(sofa, 9, Created)).HandleAsync(OwnerIdentity, 42, ValidCommand());
 
@@ -134,7 +134,7 @@ public class EditListingTests
     }
 
     [Fact]
-    public async Task GivenAwayListingIsLocked() // RS5
+    public async Task GivenAwayListingIsLocked()
     {
         var pickedUp = Reservation.Create(sofa, 9, Created);
         pickedUp.MarkPickedUp(7, 7, Created);

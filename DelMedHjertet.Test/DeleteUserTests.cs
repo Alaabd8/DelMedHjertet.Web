@@ -23,7 +23,7 @@ public class DeleteUserTests
     }
 
     [Fact]
-    public async Task AdminDeletesUser() // AD9
+    public async Task AdminDeletesUser()
     {
         var result = await Handler().HandleAsync(AdminIdentity, Bente.Id);
 
@@ -34,7 +34,7 @@ public class DeleteUserTests
     [Theory]
     [InlineData(UserIdentity)]
     [InlineData("")]
-    public async Task NonAdminIsForbiddenAndNothingIsDeleted(string identityUserId) // AD3, AD4
+    public async Task NonAdminIsForbiddenAndNothingIsDeleted(string identityUserId)
     {
         var result = await Handler().HandleAsync(identityUserId, OtherAdmin.Id);
 
@@ -43,7 +43,7 @@ public class DeleteUserTests
     }
 
     [Fact]
-    public async Task NonAdminCannotSeeWhetherUserExists() // AD4
+    public async Task NonAdminCannotSeeWhetherUserExists()
     {
         Assert.Equal(await Handler().HandleAsync(UserIdentity, Admin.Id), await Handler().HandleAsync(UserIdentity, 999));
     }
@@ -55,7 +55,7 @@ public class DeleteUserTests
         Assert.Equal(DeleteUserResult.NotFound, await Handler().HandleAsync(AdminIdentity, userId));
 
     [Fact]
-    public async Task AdminCannotDeleteSelf() // AD10
+    public async Task AdminCannotDeleteSelf()
     {
         var result = await Handler().HandleAsync(AdminIdentity, Admin.Id);
 
@@ -64,7 +64,7 @@ public class DeleteUserTests
     }
 
     [Fact]
-    public async Task AdminCannotDeleteAnotherAdmin() // AD10
+    public async Task AdminCannotDeleteAnotherAdmin()
     {
         var result = await Handler().HandleAsync(AdminIdentity, OtherAdmin.Id);
 
@@ -73,7 +73,7 @@ public class DeleteUserTests
     }
 
     [Fact]
-    public async Task RemovedRoleIsRespectedImmediately() // AD5
+    public async Task RemovedRoleIsRespectedImmediately()
     {
         // Rollen spørges i "databasen" ved hvert kald. Uden rollen hjælper et gyldigt token ikke.
         var handler = new DeleteUserCommandHandler(new FakeRoles(), users = new FakeUsers(Admin, Bente));

@@ -1,5 +1,5 @@
-using System.ComponentModel.DataAnnotations;
 using DelMedHjertet.Domain.Users;
+using System.ComponentModel.DataAnnotations;
 
 namespace DelMedHjertet.Application.Users;
 

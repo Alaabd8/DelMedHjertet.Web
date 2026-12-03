@@ -11,13 +11,11 @@ public class ListingRepository(DelMedHjertetDbContext db) : IListingRepository
     public Task<Listing?> GetByIdAsync(int id, CancellationToken cancellationToken = default) =>
         db.Listings.FirstOrDefaultAsync(listing => listing.Id == id, cancellationToken);
 
-    // Kun aktive, nyeste først (GV2, GV7). Id som anden sortering, så rækkefølgen er fast ved samme tidspunkt.
     public async Task<IReadOnlyList<Listing>> GetActivePageAsync(ListingType type, int skip, int take,
         CancellationToken cancellationToken = default) =>
         await db.Listings
             .AsNoTracking()
             .Where(listing => listing.Type == type && listing.Status == ListingStatus.Active)
-            // RV7 og MA5: en annonce, der er reserveret eller givet væk, er ikke ledig og vises ikke på listen.
             .Where(listing => !db.Reservations.Any(reservation =>
                 reservation.ListingId == listing.Id
                 && (reservation.Status == ReservationStatus.Active
@@ -28,7 +26,6 @@ public class ListingRepository(DelMedHjertetDbContext db) : IListingRepository
             .Take(take)
             .ToListAsync(cancellationToken);
 
-    // Ejerens egne opslag af begge typer, nyeste først (MS9). Bruger det eksisterende indeks på OwnerId.
     public async Task<IReadOnlyList<Listing>> GetByOwnerAsync(int ownerId, int take,
         CancellationToken cancellationToken = default) =>
         await db.Listings

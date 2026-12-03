@@ -19,8 +19,8 @@ var signingKey = ApiTokenSettings.SigningKeyBytes(builder.Configuration[ApiToken
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>
     {
-        options.MapInboundClaims = false; // behold "sub" som "sub"
-        options.TokenValidationParameters = new TokenValidationParameters // kun Web kan udstede gyldige tokens
+        options.MapInboundClaims = false;
+        options.TokenValidationParameters = new TokenValidationParameters
         {
             ValidateIssuer = true,
             ValidIssuer = ApiTokenSettings.Issuer,
@@ -32,9 +32,9 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             ValidateIssuerSigningKey = true,
             RequireSignedTokens = true,
             IssuerSigningKey = new SymmetricSecurityKey(signingKey),
-            ValidAlgorithms = [SecurityAlgorithms.HmacSha256], // afviser fx "alg": "none"
+            ValidAlgorithms = [SecurityAlgorithms.HmacSha256],
             NameClaimType = JwtRegisteredClaimNames.Sub,
-            RoleClaimType = "role" // AD3: Web sætter "role": "Admin" i tokenet for admins
+            RoleClaimType = "role"
         };
     });
 // AD3: første dør for admin. Handlerne tjekker rollen igen i databasen (AD4, AD5).
@@ -58,7 +58,6 @@ builder.Services.AddRateLimiter(options =>
         limiter.QueueLimit = 0;
         limiter.AutoReplenishment = true;
     });
-    // A10: højst 10 annoncer i timen pr. bruger. Brugeren kendes fra tokenets "sub".
     options.AddPolicy("create-listing", context =>
         RateLimitPartition.GetFixedWindowLimiter(
             context.User.FindFirst(JwtRegisteredClaimNames.Sub)?.Value ?? "anonymous",
@@ -69,7 +68,6 @@ builder.Services.AddRateLimiter(options =>
                 QueueLimit = 0,
                 AutoReplenishment = true
             }));
-    // RS12: højst 30 rettelser og sletninger i timen pr. bruger. Egen kvote, adskilt fra Opret.
     options.AddPolicy("edit-listing", context =>
         RateLimitPartition.GetFixedWindowLimiter(
             context.User.FindFirst(JwtRegisteredClaimNames.Sub)?.Value ?? "anonymous",
@@ -80,7 +78,6 @@ builder.Services.AddRateLimiter(options =>
                 QueueLimit = 0,
                 AutoReplenishment = true
             }));
-    // RV9: højst 20 reservationsforsøg i timen pr. bruger. Også mislykkede tæller.
     options.AddPolicy("reserve", context =>
         RateLimitPartition.GetFixedWindowLimiter(
             context.User.FindFirst(JwtRegisteredClaimNames.Sub)?.Value ?? "anonymous",
@@ -91,7 +88,6 @@ builder.Services.AddRateLimiter(options =>
                 QueueLimit = 0,
                 AutoReplenishment = true
             }));
-    // MS13: ændringer på Min side (fx navn), højst 20 i timen pr. bruger.
     options.AddPolicy("account", context =>
         RateLimitPartition.GetFixedWindowLimiter(
             context.User.FindFirst(JwtRegisteredClaimNames.Sub)?.Value ?? "anonymous",
@@ -102,7 +98,6 @@ builder.Services.AddRateLimiter(options =>
                 QueueLimit = 0,
                 AutoReplenishment = true
             }));
-    // AD15: højst 100 admin-kald i timen pr. admin, så en stjålet admin-konto ikke kan fjerne alt på kort tid.
     options.AddPolicy("admin", context =>
         RateLimitPartition.GetFixedWindowLimiter(
             context.User.FindFirst(JwtRegisteredClaimNames.Sub)?.Value ?? "anonymous",
@@ -113,8 +108,6 @@ builder.Services.AddRateLimiter(options =>
                 QueueLimit = 0,
                 AutoReplenishment = true
             }));
-    // R1: de åbne visninger højst 300 kald i minuttet pr. IP. Web's kald deler Web-serverens IP, derfor højere end
-    // Web's grænse på 60 pr. besøgende. I drift bør kun Web kunne nå API'et.
     options.AddPolicy("public-read", context =>
         RateLimitPartition.GetFixedWindowLimiter(
             context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
@@ -136,7 +129,6 @@ if (app.Environment.IsDevelopment())
     await db.Database.MigrateAsync();
 }
 
-// RS15: en for stor forespørgsel giver 413 og ikke 500. Alle andre fejl giver stadig 500 uden detaljer.
 app.UseExceptionHandler(new ExceptionHandlerOptions
 {
     StatusCodeSelector = exception => exception is BadHttpRequestException badRequest

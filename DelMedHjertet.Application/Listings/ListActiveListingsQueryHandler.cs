@@ -14,7 +14,7 @@ public class ListActiveListingsQueryHandler(IListingRepository listings)
     public async Task<ListingPage> HandleAsync(ListingType type, int page, CancellationToken cancellationToken = default)
     {
         if (page < 1)
-            page = 1; // GV6
+            page = 1;
 
         if (page > MaxPage)
             return new ListingPage([], page, HasPrevious: true, HasNext: false);

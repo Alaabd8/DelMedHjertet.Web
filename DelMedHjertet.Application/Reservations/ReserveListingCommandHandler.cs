@@ -11,14 +11,13 @@ public class ReserveListingCommandHandler(
     IReservationRepository reservations,
     TimeProvider time)
 {
-    public const int MaxActiveReservationsPerUser = 3; // RV8
+    public const int MaxActiveReservationsPerUser = 3;
 
-    // identityUserId kommer fra login (tokenet), aldrig fra forespørgslen (RV2).
     public async Task<ReserveListingResult> HandleAsync(string identityUserId, int listingId,
         CancellationToken cancellationToken = default)
     {
         if (listingId <= 0)
-            return ReserveListingResult.NotFound; // RV10
+            return ReserveListingResult.NotFound;
 
         var user = string.IsNullOrWhiteSpace(identityUserId)
             ? null
@@ -28,21 +27,20 @@ public class ReserveListingCommandHandler(
 
         var listing = await listings.GetByIdAsync(listingId, cancellationToken);
         if (listing is null || listing.Status != ListingStatus.Active)
-            return ReserveListingResult.NotFound; // RV10
+            return ReserveListingResult.NotFound;
 
-        // Pæne beskeder først. Reservation.Create tjekker de samme regler igen (dybdeforsvar).
         if (listing.Type != ListingType.Offer)
-            return ReserveListingResult.NotAllowed("Kun annoncer kan reserveres."); // RV3
+            return ReserveListingResult.NotAllowed("Kun annoncer kan reserveres.");
         if (listing.OwnerId == user.Id)
-            return ReserveListingResult.NotAllowed("Du kan ikke reservere din egen annonce."); // RV4
+            return ReserveListingResult.NotAllowed("Du kan ikke reservere din egen annonce.");
         if (await reservations.HasPickedUpForListingAsync(listing.Id, cancellationToken))
-            return ReserveListingResult.GivenAway; // MA6
+            return ReserveListingResult.GivenAway;
         var active = await reservations.GetActiveForListingAsync(listing.Id, cancellationToken);
         if (active is not null)
-            return OwnOrAlreadyReserved(active, user.Id); // RV5, RV14
+            return OwnOrAlreadyReserved(active, user.Id);
         if (await reservations.CountActiveByUserAsync(user.Id, cancellationToken) >= MaxActiveReservationsPerUser)
             return ReserveListingResult.NotAllowed(
-                $"Du kan højst have {MaxActiveReservationsPerUser} aktive reservationer."); // RV8
+                $"Du kan højst have {MaxActiveReservationsPerUser} aktive reservationer.");
 
         var reservation = Reservation.Create(listing, user.Id, time.GetUtcNow().UtcDateTime);
         try
@@ -62,7 +60,6 @@ public class ReserveListingCommandHandler(
         }
         catch (ListingDeletedException)
         {
-            // K2: ejeren slettede opslaget i samme øjeblik. Samme svar, som hvis det allerede var væk (RV10).
             return ReserveListingResult.NotFound;
         }
 

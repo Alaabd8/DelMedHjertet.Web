@@ -21,7 +21,7 @@ public class ReserveListingTests
     private readonly FakeListings listings = new(
         new Listing(7, ListingType.Offer, "Sofa", "", ListingCategory.Furniture, "Odense", Now.UtcDateTime) { Id = 42 },
         new Listing(7, ListingType.Wanted, "Søger barnevogn", "", ListingCategory.Other, "Odense", Now.UtcDateTime)
-            { Id = 43 });
+        { Id = 43 });
 
     private readonly FakeReservations reservations = new();
 
@@ -35,7 +35,7 @@ public class ReserveListingTests
         Assert.Equal(ReserveListingOutcome.Reserved, result.Outcome);
         var saved = Assert.Single(reservations.Saved);
         Assert.Equal(42, saved.ListingId);
-        Assert.Equal(8, saved.ReservedById); // RV2
+        Assert.Equal(8, saved.ReservedById);
         Assert.Equal(Now.UtcDateTime, saved.CreatedAtUtc);
         Assert.Equal(FakeReservations.NewId, result.ReservationId);
     }
@@ -44,7 +44,7 @@ public class ReserveListingTests
     [InlineData(0)]
     [InlineData(-1)]
     [InlineData(999)]
-    public async Task UnknownListingIsNotFound(int listingId) // RV10
+    public async Task UnknownListingIsNotFound(int listingId)
     {
         var result = await Handler().HandleAsync(ReserverIdentity, listingId);
 
@@ -64,7 +64,7 @@ public class ReserveListingTests
     }
 
     [Fact]
-    public async Task CannotReserveOwnListing() // RV4
+    public async Task CannotReserveOwnListing()
     {
         var result = await Handler().HandleAsync(OwnerIdentity, 42);
 
@@ -73,7 +73,7 @@ public class ReserveListingTests
     }
 
     [Fact]
-    public async Task CannotReserveARequest() // RV3
+    public async Task CannotReserveARequest()
     {
         var result = await Handler().HandleAsync(ReserverIdentity, 43);
 
@@ -90,7 +90,7 @@ public class ReserveListingTests
     }
 
     [Fact]
-    public async Task ListingReservedBySomeoneElseGivesAlreadyReserved() // RV5
+    public async Task ListingReservedBySomeoneElseGivesAlreadyReserved()
     {
         reservations.Active = ActiveBy(userId: 9);
 
@@ -101,7 +101,7 @@ public class ReserveListingTests
     }
 
     [Fact]
-    public async Task GivenAwayListingCannotBeReserved() // MA6
+    public async Task GivenAwayListingCannotBeReserved()
     {
         reservations.PickedUp = true;
 
@@ -136,7 +136,7 @@ public class ReserveListingTests
     }
 
     [Fact]
-    public async Task DatabaseConflictWithOwnDoubleClickIsASuccess() // RV6 + RV14
+    public async Task DatabaseConflictWithOwnDoubleClickIsASuccess()
     {
         // To klik fra samme bruger når begge forbi tjekket. Databasen afviser det andet, og vinderen er brugeren selv.
         reservations.ThrowConflictOnAdd = true;
@@ -150,7 +150,7 @@ public class ReserveListingTests
     [Theory]
     [InlineData(2, ReserveListingOutcome.Reserved)]
     [InlineData(3, ReserveListingOutcome.NotAllowed)]
-    public async Task UserCanHaveAtMostThreeActiveReservations(int active, ReserveListingOutcome expected) // RV8
+    public async Task UserCanHaveAtMostThreeActiveReservations(int active, ReserveListingOutcome expected)
     {
         reservations.ActiveByUser = active;
 
@@ -160,9 +160,8 @@ public class ReserveListingTests
     }
 
     [Fact]
-    public async Task DatabaseConflictGivesAlreadyReserved() // RV6
+    public async Task DatabaseConflictGivesAlreadyReserved()
     {
-        // Tjekket siger "ledig", men en anden når at gemme først. Databasen afviser, og handleren svarer pænt.
         reservations.ThrowConflictOnAdd = true;
         reservations.ActiveAfterConflict = ActiveBy(userId: 9);
 
@@ -172,9 +171,8 @@ public class ReserveListingTests
     }
 
     [Fact]
-    public async Task ListingDeletedAtTheSameTimeGivesNotFound() // K2
+    public async Task ListingDeletedAtTheSameTimeGivesNotFound()
     {
-        // Tjekket fandt opslaget, men ejeren slettede det, før reservationen blev gemt. Fremmednøglen afviser.
         reservations.ThrowDeletedOnAdd = true;
 
         var result = await Handler().HandleAsync(ReserverIdentity, 42);
@@ -255,7 +253,7 @@ public class ReserveListingTests
             }
             if (ThrowDeletedOnAdd)
                 throw new ListingDeletedException(new Exception("fremmednøglefejl fra databasen"));
-            reservation.Id = NewId; // som databasen ville gøre
+            reservation.Id = NewId;
             Saved.Add(reservation);
             return Task.CompletedTask;
         }

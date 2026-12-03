@@ -6,8 +6,6 @@ using Microsoft.IdentityModel.JsonWebTokens;
 
 namespace DelMedHjertet.API.Admin;
 
-// Politik og rate limiting står på hele klassen, så et nyt endpoint ikke kan glemme dem (AD3, AD15).
-// Handlerne tjekker rollen igen i databasen (AD4).
 [ApiController]
 [Route("api/admin/users")]
 [Authorize(Policy = "admin")]
@@ -17,7 +15,6 @@ public class AdminUsersController(
     DeleteUserCommandHandler deleteUser,
     ILogger<AdminUsersController> logger) : ControllerBase
 {
-    // AD8: navn, e-mail, antal opslag og om brugeren er admin, 20 pr. side.
     [HttpGet]
     public async Task<ActionResult<AdminUserPage>> List([FromQuery] int page = 1,
         CancellationToken cancellationToken = default)
@@ -43,7 +40,6 @@ public class AdminUsersController(
         switch (result.Outcome)
         {
             case DeleteUserOutcome.Deleted:
-                // AD12: revisionslog med admins id og brugerens id. Ingen navne eller e-mails.
                 logger.LogInformation("Admin {IdentityUserId} deleted user {UserId}.", identityUserId, id);
                 return Ok(result);
             case DeleteUserOutcome.Forbidden:
@@ -52,7 +48,7 @@ public class AdminUsersController(
                 return Forbid();
             case DeleteUserOutcome.CannotDeleteSelf:
             case DeleteUserOutcome.CannotDeleteAdmin:
-                return Conflict(result); // AD10
+                return Conflict(result);
             default:
                 return NotFound(result);
         }

@@ -19,15 +19,12 @@ public class ListingConfiguration : IEntityTypeConfiguration<Listing>
         entity.Property(listing => listing.Status).IsRequired();
         entity.Property(listing => listing.Type).IsRequired();
 
-        // SQL Server gemmer ikke, at tiden er UTC. Uden dette får en hentet annonce DateTimeKind.Unspecified.
         entity.Property(listing => listing.CreatedAtUtc).IsRequired().HasConversion(
             toDatabase => toDatabase,
             fromDatabase => DateTime.SpecifyKind(fromDatabase, DateTimeKind.Utc));
 
-        // Listen søger på type og status og sorterer på tid. Indekset gør det uden at læse hele tabellen (GV13, F6).
         entity.HasIndex(listing => new { listing.Type, listing.Status, listing.CreatedAtUtc });
 
-        // Slettes brugerens profil, slettes brugerens annoncer også (retten til at blive glemt).
         entity.HasOne<User>().WithMany().HasForeignKey(listing => listing.OwnerId)
             .OnDelete(DeleteBehavior.Cascade);
     }

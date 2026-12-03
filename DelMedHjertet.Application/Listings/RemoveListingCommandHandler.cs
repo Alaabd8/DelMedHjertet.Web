@@ -14,7 +14,6 @@ public class RemoveListingCommandHandler(
     public async Task<RemoveListingResult> HandleAsync(string identityUserId, int listingId,
         CancellationToken cancellationToken = default)
     {
-        // Rollen tjekkes først, så en almindelig bruger ikke kan se, om et opslag findes (AD4).
         if (string.IsNullOrWhiteSpace(identityUserId) || !await roles.IsAdminAsync(identityUserId, cancellationToken))
             return RemoveListingResult.Forbidden;
 
@@ -25,11 +24,9 @@ public class RemoveListingCommandHandler(
         if (listing is null || listing.Status == ListingStatus.Removed)
             return RemoveListingResult.NotFound;
 
-        // Opslaget fjernes først, så ingen kan nå at reservere det, mens den aktive reservation annulleres.
         listing.Remove();
         await listings.UpdateAsync(listing, cancellationToken);
 
-        // AD7: en aktiv reservation annulleres. En afhentet reservation står, så historikken bevares.
         var active = await reservations.GetActiveForListingAsync(listing.Id, cancellationToken);
         if (active is null)
             return RemoveListingResult.Removed(reservationCancelled: false);
@@ -41,7 +38,6 @@ public class RemoveListingCommandHandler(
         }
         catch (ReservationChangedException)
         {
-            // X1: en af parterne nåede først. Opslaget er stadig fjernet.
             return RemoveListingResult.Removed(reservationCancelled: false);
         }
 

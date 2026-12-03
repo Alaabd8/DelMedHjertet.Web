@@ -72,7 +72,7 @@ public class Reservation : EntityBase
         CancelledAtUtc = nowUtc;
     }
 
-    // Kun ejeren må markere en aktiv reservation som hentet (MA2, MA3). Kan ikke fortrydes (beslutning 3), og en
+    // Kun ejeren må markere en aktiv reservation som hentet (MA2, MA3). Kan ikke fortrydes, og en
     // afhentet reservation kan ikke annulleres, fordi Cancel kun virker på aktive (MA7).
     public void MarkPickedUp(int userId, int listingOwnerId, DateTime nowUtc)
     {

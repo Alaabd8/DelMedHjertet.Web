@@ -54,7 +54,6 @@ public class CreateListingTests
     [Fact]
     public void CommandHasNoTypeField()
     {
-        // F2 og A8: klienten kan kun sende de fire felter. Type, ejer, status og tid findes ikke på kommandoen.
         var names = typeof(CreateListingCommand).GetProperties()
             .Select(property => property.Name)
             .Order(StringComparer.Ordinal);
@@ -81,7 +80,7 @@ public class CreateListingTests
     public async Task InvalidInputIsNotSaved(string title, string description, ListingCategory category, string city)
     {
         var command = new CreateListingCommand
-            { Title = title, Description = description, Category = category, City = city };
+        { Title = title, Description = description, Category = category, City = city };
 
         var result = await Handler().HandleAsync(AlaaIdentityId, ListingType.Offer, command);
 
@@ -94,7 +93,7 @@ public class CreateListingTests
     {
         var result = await Handler().HandleAsync(AlaaIdentityId, ListingType.Offer, new CreateListingCommand());
 
-        Assert.Equal(3, result.Errors.Length); // titel, kategori og by
+        Assert.Equal(3, result.Errors.Length);
     }
 
     [Fact]
@@ -159,7 +158,7 @@ public class CreateListingTests
             CancellationToken cancellationToken = default) => throw new NotSupportedException();
         public Task AddAsync(Listing listing, CancellationToken cancellationToken = default)
         {
-            listing.Id = NewId; // som databasen ville gøre
+            listing.Id = NewId;
             Saved.Add(listing);
             return Task.CompletedTask;
         }

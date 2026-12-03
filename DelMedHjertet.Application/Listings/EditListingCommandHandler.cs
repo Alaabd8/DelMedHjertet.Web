@@ -23,7 +23,7 @@ public class EditListingCommandHandler(
         if (errors.Length > 0)
             return EditListingResult.Invalid(errors);
 
-        // Den, der har reserveret, sagde ja til tingen, som den var beskrevet ("lokkemad", RS5).
+        // Den, der har reserveret, sagde ja til tingen.
         if (await reservations.GetCurrentForListingAsync(listing.Id, cancellationToken) is not null)
             return EditListingResult.Locked;
 

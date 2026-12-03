@@ -21,21 +21,17 @@ public class ReservationRepository(DelMedHjertetDbContext db) : IReservationRepo
         catch (DbUpdateException exception) when (
             exception.InnerException is SqlException { Number: 2601 or 2627 })
         {
-            // Det unikke indeks afviste en aktiv reservation nummer to (RV6). Samme teknik som ved dublet-e-mail.
             db.Entry(reservation).State = EntityState.Detached;
             throw new ListingAlreadyReservedException(exception);
         }
         catch (DbUpdateException exception) when (exception.InnerException is SqlException { Number: 547 } sql
             && sql.Message.Contains("FK_Reservations_Listings_ListingId"))
         {
-            // K2: fremmednøglen afviste reservationen, fordi opslaget blev slettet i samme øjeblik.
             db.Entry(reservation).State = EntityState.Detached;
             throw new ListingDeletedException(exception);
         }
     }
 
-    // K2: sletning af opslaget (med cascade) og gemning af reservationen kan låse hinanden (deadlock, SQL-fejl 1205).
-    // SQL Server ruller den ene tilbage, så den kan trygt prøves igen én gang. Så afgør fremmednøglen eller indekset.
     private async Task SaveWithOneRetryOnDeadlockAsync(CancellationToken cancellationToken)
     {
         try
@@ -65,7 +61,6 @@ public class ReservationRepository(DelMedHjertetDbContext db) : IReservationRepo
         }
         catch (DbUpdateConcurrencyException exception)
         {
-            // Ingen række matchede den gamle status: en anden har ændret reservationen i mellemtiden (X1).
             db.Entry(reservation).State = EntityState.Detached;
             throw new ReservationChangedException(exception);
         }
@@ -85,7 +80,6 @@ public class ReservationRepository(DelMedHjertetDbContext db) : IReservationRepo
         db.Reservations.AnyAsync(reservation =>
             reservation.ListingId == listingId && reservation.Status == ReservationStatus.PickedUp, cancellationToken);
 
-    // Aktiv eller afhentet. Det filtrerede unikke indeks sikrer, at der højst er én (MS9). AsNoTracking: kun læsning.
     public Task<Reservation?> GetCurrentForListingAsync(int listingId, CancellationToken cancellationToken = default) =>
         db.Reservations
             .AsNoTracking()

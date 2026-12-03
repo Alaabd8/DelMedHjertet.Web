@@ -4,13 +4,11 @@ namespace DelMedHjertet.Application.Users;
 
 public class UpdateNameCommandHandler(IUserRepository users)
 {
-    // identityUserId kommer fra login (tokenet). Man kan kun rette sit eget navn (MS5).
     public async Task<UpdateNameResult> HandleAsync(string identityUserId, UpdateNameCommand command,
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(command);
 
-        // Samme regel og besked som ved oprettelse (MS4). User.ChangeName tjekker igen (dybdeforsvar).
         var trimmed = command.Name?.Trim() ?? "";
         if (trimmed.Length == 0 || trimmed.Length > User.MaxNameLength)
             return UpdateNameResult.Failure("Navn skal være mellem 1 og 100 tegn.");

@@ -5,7 +5,7 @@ namespace DelMedHjertet.Application.Listings;
 // Status set fra admins side (AD6). Fjernede opslag kommer også med, så admin kan se, hvad der er fjernet.
 public enum AdminListingStatus
 {
-    Available = 1,  // ledig (eller en forespørgsel, der stadig søges)
+    Available = 1,
     Reserved = 2,
     GivenAway = 3,
     Removed = 4

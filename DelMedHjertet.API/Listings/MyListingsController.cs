@@ -9,7 +9,7 @@ namespace DelMedHjertet.API.Listings;
 // "Mine opslag". Intet bruger-id i adressen: brugeren kommer fra tokenet, så man kun kan se sine egne (MS10).
 [ApiController]
 [Route("api/me/listings")]
-[Authorize] // MS1
+[Authorize]
 public class MyListingsController(ListMyListingsQueryHandler listMine, ILogger<MyListingsController> logger)
     : ControllerBase
 {

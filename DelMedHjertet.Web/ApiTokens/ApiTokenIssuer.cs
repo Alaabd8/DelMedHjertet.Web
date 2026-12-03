@@ -11,9 +11,6 @@ public class ApiTokenIssuer(byte[] signingKey, TimeProvider time)
     private readonly JsonWebTokenHandler handler = new();
     private readonly SigningCredentials credentials =
         new(new SymmetricSecurityKey(signingKey), SecurityAlgorithms.HmacSha256);
-
-    // isAdmin sættes kun af AdminApiClient. API'et tjekker rollen igen i databasen, så "role" alene ikke giver
-    // adgang (AD4).
     public string CreateToken(string identityUserId, bool isAdmin = false)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(identityUserId);
@@ -21,7 +18,7 @@ public class ApiTokenIssuer(byte[] signingKey, TimeProvider time)
 
         var claims = new Dictionary<string, object> { [JwtRegisteredClaimNames.Sub] = identityUserId };
         if (isAdmin)
-            claims["role"] = Roles.Admin; // AD3: API'ets politik "admin"
+            claims["role"] = Roles.Admin;
 
         return handler.CreateToken(new SecurityTokenDescriptor
         {
