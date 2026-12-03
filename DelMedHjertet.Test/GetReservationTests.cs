@@ -29,7 +29,7 @@ public class GetReservationTests
     private static Reservation ReservedByAlaa() => Reservation.Create(Sofa, 8, Now);
 
     [Fact]
-    public async Task OwnerSeesWhoReserved() // RV15
+    public async Task OwnerSeesWhoReserved()
     {
         var details = await Handler(ReservedByAlaa()).HandleAsync(OwnerIdentity, 42);
 
@@ -37,7 +37,7 @@ public class GetReservationTests
         Assert.Equal("Alaa", details.ReservedByName);
         Assert.Equal(Now, details.CreatedAtUtc);
         Assert.False(details.IsMine);
-        Assert.True(details.IsOwner); // AR12: ejeren får knappen "Frigiv annoncen"
+        Assert.True(details.IsOwner);
     }
 
     [Fact]
@@ -51,7 +51,7 @@ public class GetReservationTests
     }
 
     [Theory]
-    [InlineData(StrangerIdentity)] // RV16: en anden bruger
+    [InlineData(StrangerIdentity)]
     [InlineData("ukendt-bruger")]
     [InlineData("")]
     public async Task EveryoneElseGetsNothing(string identityUserId) =>

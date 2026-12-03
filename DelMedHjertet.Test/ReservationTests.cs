@@ -25,11 +25,11 @@ public class ReservationTests
     }
 
     [Fact]
-    public void CannotReserveOwnListing() => // RV4
+    public void CannotReserveOwnListing() =>
         Assert.Throws<ArgumentException>(() => Reservation.Create(Listing(), OwnerId, Now));
 
     [Fact]
-    public void CannotReserveARequest() => // RV3
+    public void CannotReserveARequest() =>
         Assert.Throws<ArgumentException>(() => Reservation.Create(Listing(ListingType.Wanted), OtherUserId, Now));
 
     [Theory]
@@ -63,7 +63,7 @@ public class ReservationTests
     }
 
     [Fact]
-    public void ReserverCanCancel() // AR2
+    public void ReserverCanCancel()
     {
         var reservation = Reservation.Create(Listing(), OtherUserId, Now);
 
@@ -75,7 +75,7 @@ public class ReservationTests
     }
 
     [Fact]
-    public void OwnerCanCancel() // AR3
+    public void OwnerCanCancel()
     {
         var reservation = Reservation.Create(Listing(), OtherUserId, Now);
 
@@ -86,7 +86,7 @@ public class ReservationTests
     }
 
     [Fact]
-    public void StrangerCannotCancelAndNothingChanges() // AR4
+    public void StrangerCannotCancelAndNothingChanges()
     {
         var reservation = Reservation.Create(Listing(), OtherUserId, Now);
 
@@ -115,7 +115,7 @@ public class ReservationTests
     }
 
     [Fact]
-    public void AdminCancelIsRecordedAsAdmin() // AD7
+    public void AdminCancelIsRecordedAsAdmin()
     {
         var reservation = Reservation.Create(Listing(), OtherUserId, Now);
 
@@ -137,7 +137,7 @@ public class ReservationTests
         Assert.Throws<InvalidOperationException>(() => pickedUp.CancelByAdmin(Later));
         Assert.Throws<InvalidOperationException>(() => cancelled.CancelByAdmin(Later));
         Assert.Equal(ReservationStatus.PickedUp, pickedUp.Status);
-        Assert.Equal(CancelledBy.Reserver, cancelled.CancelledBy); // den første annullering står stadig
+        Assert.Equal(CancelledBy.Reserver, cancelled.CancelledBy);
     }
 
     [Fact]
@@ -150,7 +150,7 @@ public class ReservationTests
     }
 
     [Fact]
-    public void CannotReserveRemovedListing() // AD7
+    public void CannotReserveRemovedListing()
     {
         var listing = Listing();
         listing.Remove();
@@ -159,7 +159,7 @@ public class ReservationTests
     }
 
     [Fact]
-    public void OwnerCanMarkAsPickedUp() // MA4
+    public void OwnerCanMarkAsPickedUp()
     {
         var reservation = Reservation.Create(Listing(), OtherUserId, Now);
 
@@ -183,7 +183,7 @@ public class ReservationTests
     }
 
     [Fact]
-    public void CancelledReservationCannotBePickedUp() // MA3
+    public void CancelledReservationCannotBePickedUp()
     {
         var reservation = Reservation.Create(Listing(), OtherUserId, Now);
         reservation.Cancel(OtherUserId, OwnerId, Later);
@@ -192,7 +192,7 @@ public class ReservationTests
     }
 
     [Fact]
-    public void PickedUpCannotBePickedUpAgainOrCancelled() // MA3, MA7, beslutning 3
+    public void PickedUpCannotBePickedUpAgainOrCancelled()
     {
         var reservation = Reservation.Create(Listing(), OtherUserId, Now);
         reservation.MarkPickedUp(OwnerId, OwnerId, Later);

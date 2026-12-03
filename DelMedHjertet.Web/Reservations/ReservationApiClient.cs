@@ -1,9 +1,8 @@
-using System.Net;
-using System.Net.Http.Headers;
-using System.Net.Http.Json;
-using System.Text.Json;
 using DelMedHjertet.Application.Reservations;
 using DelMedHjertet.Web.ApiTokens;
+using System.Net;
+using System.Net.Http.Headers;
+using System.Text.Json;
 
 namespace DelMedHjertet.Web.Reservations;
 
@@ -11,8 +10,6 @@ public class ReservationApiClient(HttpClient client, ApiTokenIssuer tokens, ILog
 {
     private const string GenericError = "Annoncen kunne ikke reserveres. Prøv igen senere.";
 
-    // Hvem har reserveret? null, hvis brugeren ikke må se det, eller noget går galt.
-    // Siden viser så kun "Reserveret" uden navn (RV16).
     public async Task<ReservationDetails?> GetAsync(string identityUserId, int listingId,
         CancellationToken cancellationToken = default)
     {
@@ -57,7 +54,6 @@ public class ReservationApiClient(HttpClient client, ApiTokenIssuer tokens, ILog
                 return Failed("Du skal logge ind igen.");
             }
 
-            // 200 og 404 har begge et CancelReservationResult med en dansk besked.
             if (response.StatusCode is HttpStatusCode.OK or HttpStatusCode.NotFound)
             {
                 var result = await response.Content.ReadFromJsonAsync<CancelReservationResult>(
@@ -76,7 +72,6 @@ public class ReservationApiClient(HttpClient client, ApiTokenIssuer tokens, ILog
         }
     }
 
-    // Markér som afhentet (MA4). API'et afgør, om brugeren er ejeren.
     public async Task<MarkPickedUpResult> MarkPickedUpAsync(string identityUserId, int listingId,
         CancellationToken cancellationToken = default)
     {
@@ -97,7 +92,6 @@ public class ReservationApiClient(HttpClient client, ApiTokenIssuer tokens, ILog
                 return new(MarkPickedUpOutcome.NotFound, "Du skal logge ind igen.");
             }
 
-            // 200 og 404 har begge et MarkPickedUpResult med en dansk besked.
             if (response.StatusCode is HttpStatusCode.OK or HttpStatusCode.NotFound)
             {
                 var result = await response.Content.ReadFromJsonAsync<MarkPickedUpResult>(
@@ -139,7 +133,6 @@ public class ReservationApiClient(HttpClient client, ApiTokenIssuer tokens, ILog
                 return ReserveListingResult.NotAllowed("Du skal logge ind igen.");
             }
 
-            // 200, 400, 404 og 409 har alle et ReserveListingResult med en dansk besked.
             if (response.StatusCode is HttpStatusCode.OK or HttpStatusCode.BadRequest
                 or HttpStatusCode.NotFound or HttpStatusCode.Conflict)
             {

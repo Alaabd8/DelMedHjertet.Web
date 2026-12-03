@@ -1,18 +1,17 @@
 using DelMedHjertet.Infrastructure;
 using DelMedHjertet.Infrastructure.ApiTokens;
+using DelMedHjertet.Infrastructure.Users;
 using DelMedHjertet.Web.Admin;
 using DelMedHjertet.Web.ApiTokens;
-using Microsoft.AspNetCore.Authentication;
+using DelMedHjertet.Web.Components;
+using DelMedHjertet.Web.Components.Account;
 using DelMedHjertet.Web.Listings;
 using DelMedHjertet.Web.Reservations;
 using DelMedHjertet.Web.Users;
-using DelMedHjertet.Web.Components;
-using DelMedHjertet.Web.Components.Account;
-using DelMedHjertet.Infrastructure.Users;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.AspNetCore.RateLimiting;
 using System.Threading.RateLimiting;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -64,8 +63,6 @@ builder.Services.ConfigureApplicationCookie(options =>
 // ZAP Z2: antiforgery-cookien sendes kun over HTTPS, ligesom login-cookien. Standarden kræver ikke Secure.
 builder.Services.AddAntiforgery(options => options.Cookie.SecurePolicy = CookieSecurePolicy.Always);
 
-// Rate limiting pr. IP i Web, fordi API'et kun ser Web-serverens IP: login 10/min (L5), listerne 60/min
-// tilsammen (GV9, SL6), Min side og admin 10/min (MS13, AD15).
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
@@ -91,7 +88,6 @@ builder.Services.AddRateLimiter(options =>
             return FixedWindowPerMinute($"login:{ip}", 10);
         if (IsListPage(context.Request))
             return FixedWindowPerMinute($"list:{ip}", 60);
-        // AD15: admin-formularerne deler kvoten med Min side.
         if (IsAccountForm(context.Request) || IsAdminForm(context.Request))
             return FixedWindowPerMinute($"account:{ip}", 10);
         return RateLimitPartition.GetNoLimiter("other");
@@ -142,8 +138,6 @@ builder.Services.AddSingleton<IEmailSender<ApplicationUser>, IdentityNoOpEmailSe
 
 var app = builder.Build();
 
-// AD17, AD18: listen med admins' konto-id'er læses kun her og gives videre. Listen bestemmer alt.
-// Q1: id'er og ikke e-mails, fordi e-mails ikke bekræftes.
 await using (var scope = app.Services.CreateAsyncScope())
 {
     var adminUserIds = builder.Configuration.GetSection("Admin:UserIds").Get<string[]>() ?? [];
@@ -176,7 +170,6 @@ app.UseRateLimiter();
 app.UseAntiforgery();
 
 app.MapStaticAssets();
-// Blazor's egen CSP-header (kun frame-ancestors) slås fra, fordi vores CSP ovenfor allerede har frame-ancestors 'self'.
 app.MapRazorComponents<App>()
     .AddInteractiveServerRenderMode(options => options.ContentSecurityFrameAncestorsPolicy = null);
 

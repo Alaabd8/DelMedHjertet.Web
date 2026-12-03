@@ -1,13 +1,12 @@
 using DelMedHjertet.Application.Listings;
 using DelMedHjertet.Application.Reservations;
-using DelMedHjertet.Infrastructure.Reservations;
 using DelMedHjertet.Application.Users;
-using DelMedHjertet.Infrastructure.Listings;
-using DelMedHjertet.Infrastructure.Users;
 using DelMedHjertet.Infrastructure.Data;
+using DelMedHjertet.Infrastructure.Listings;
+using DelMedHjertet.Infrastructure.Reservations;
+using DelMedHjertet.Infrastructure.Users;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
@@ -33,7 +32,7 @@ public static class DependencyInjection
             options.Lockout.AllowedForNewUsers = true;
             options.Lockout.MaxFailedAccessAttempts = 5;
             options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(15);
-        }).AddRoles<IdentityRole>() // Admin (AD17). Tabellerne fandtes allerede fra skabelonen
+        }).AddRoles<IdentityRole>()
           .AddEntityFrameworkStores<DelMedHjertetDbContext>()
           .AddSignInManager()
           .AddDefaultTokenProviders();

@@ -10,7 +10,7 @@ public class ListMyListingsQueryHandler(
     IListingRepository listings,
     IReservationRepository reservations)
 {
-    public const int MaxListings = 50; // beslutning 5
+    public const int MaxListings = 50;
 
     // Kun den indloggede brugers egne opslag. Brugeren kommer fra tokenet, og der er intet id at ændre (MS10).
     // Returnerer null, hvis brugeren ikke har en profil.
@@ -36,7 +36,6 @@ public class ListMyListingsQueryHandler(
                 continue;
             }
 
-            // Højst én reservation pr. annonce er aktiv eller afhentet (det filtrerede indeks), så der er højst én.
             var current = await reservations.GetCurrentForListingAsync(listing.Id, cancellationToken);
             var status = current?.Status switch
             {

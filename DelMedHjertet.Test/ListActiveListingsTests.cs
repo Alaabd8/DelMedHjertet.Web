@@ -44,7 +44,7 @@ public class ListActiveListingsTests
     [InlineData(ListingType.Wanted)]
     public async Task AsksTheRepositoryForTheChosenTypeOnly(ListingType type)
     {
-        // F6: "Gives væk" beder om Offer, så forespørgsler aldrig kommer med.
+
         var repository = new FakeListings(Listings(3));
 
         await new ListActiveListingsQueryHandler(repository).HandleAsync(type, 1);
@@ -102,7 +102,7 @@ public class ListActiveListingsTests
     [Fact]
     public void SummaryContainsOnlyFiveFields()
     {
-        // GV8: ingen ejer, e-mail eller beskrivelse i listen.
+
         var names = typeof(ListingSummary).GetProperties()
             .Select(property => property.Name)
             .Order(StringComparer.Ordinal);

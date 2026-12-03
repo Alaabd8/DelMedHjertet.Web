@@ -64,7 +64,7 @@ public class ListingTests
     [InlineData("")]
     [InlineData("   ")]
     [InlineData("ab")]
-    [InlineData("  ab  ")] // mellemrum tæller ikke med
+    [InlineData("  ab  ")]
     public void RejectsTooShortTitle(string title) =>
         Assert.Throws<ArgumentException>(() => Create(title: title));
 
@@ -106,8 +106,8 @@ public class ListingTests
         Assert.Throws<ArgumentException>(() => Create(city: new string('a', Listing.MaxCityLength + 1)));
 
     [Theory]
-    [InlineData(0)]  // ikke valgt
-    [InlineData(99)] // fx sendt med Postman
+    [InlineData(0)]
+    [InlineData(99)]
     public void RejectsUnknownCategory(int category) =>
         Assert.Throws<ArgumentException>(() => Create(category: (ListingCategory)category));
 
@@ -124,7 +124,7 @@ public class ListingTests
     }
 
     [Fact]
-    public void RemoveSetsStatusRemoved() // AD7
+    public void RemoveSetsStatusRemoved()
     {
         var listing = Create();
 
@@ -144,7 +144,7 @@ public class ListingTests
     }
 
     [Fact]
-    public void EditChangesTheFourFieldsAndTrims() // RS4, RS6
+    public void EditChangesTheFourFieldsAndTrims()
     {
         var listing = Create();
 
@@ -157,7 +157,7 @@ public class ListingTests
     }
 
     [Fact]
-    public void EditKeepsOwnerTypeStatusAndTime() // RS3, RS6
+    public void EditKeepsOwnerTypeStatusAndTime()
     {
         var listing = Create(ownerId: 7, type: ListingType.Wanted);
 
@@ -170,10 +170,10 @@ public class ListingTests
     }
 
     [Theory]
-    [InlineData("ab", "Odense", 1)]   // for kort titel
-    [InlineData("Sofa", "A", 1)]      // for kort by
-    [InlineData("Sofa", "Odense", 0)] // kategori ikke valgt
-    [InlineData("Sofa", "Odense", 99)] // ukendt kategori, fx sendt med Postman
+    [InlineData("ab", "Odense", 1)]
+    [InlineData("Sofa", "A", 1)]
+    [InlineData("Sofa", "Odense", 0)]
+    [InlineData("Sofa", "Odense", 99)]
     public void EditRejectsInvalidValuesAndChangesNothing(string title, string city, int category)
     {
         var listing = Create();
@@ -195,7 +195,7 @@ public class ListingTests
                 "Odense"));
 
     [Fact]
-    public void CannotEditRemovedListing() // RS9
+    public void CannotEditRemovedListing()
     {
         var listing = Create();
         listing.Remove();

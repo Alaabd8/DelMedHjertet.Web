@@ -4,11 +4,9 @@ using Microsoft.EntityFrameworkCore;
 
 namespace DelMedHjertet.Infrastructure.Users;
 
-// Profil (navn), Identity-konto (e-mail), antal opslag og admin-rolle i én forespørgsel (AD8).
-// Kun de fem felter i AdminUserSummary læses. Hash og sikkerhedsstempel hentes aldrig.
 public class AdminUserQueries(DelMedHjertetDbContext db) : IAdminUserQueries
 {
-    private static readonly string AdminRoleName = Roles.Admin.ToUpperInvariant(); // Identitys NormalizedName
+    private static readonly string AdminRoleName = Roles.Admin.ToUpperInvariant();
 
     public async Task<IReadOnlyList<AdminUserSummary>> GetUserPageAsync(int skip, int take,
         CancellationToken cancellationToken = default) =>
@@ -16,7 +14,6 @@ public class AdminUserQueries(DelMedHjertetDbContext db) : IAdminUserQueries
             .AsNoTracking()
             .Join(db.Users, profile => profile.IdentityUserId, account => account.Id,
                 (profile, account) => new { profile, account })
-            // Sorteres før projektionen, fordi EF ikke kan sortere på felterne i en record.
             .OrderBy(row => row.profile.Name)
             .ThenBy(row => row.profile.Id)
             .Skip(skip)

@@ -8,7 +8,7 @@ namespace DelMedHjertet.API.Reservations;
 
 [ApiController]
 [Route("api/listings/{listingId:int}/reservation")]
-[Authorize] // uden gyldigt token svarer API'et 401, før controlleren kører (RV1)
+[Authorize]
 public class ReservationsController(
     ReserveListingCommandHandler handler,
     GetReservationQueryHandler getReservation,
@@ -16,10 +16,9 @@ public class ReservationsController(
     MarkPickedUpCommandHandler markPickedUp,
     ILogger<ReservationsController> logger) : ControllerBase
 {
-    // Markér som afhentet. Kun ejeren. Alle andre får samme 404 (MA2, MA3). Samme kvote som reservation (MA11).
     [HttpPost("pickup")]
     [EnableRateLimiting("reserve")]
-    [RequestSizeLimit(1024)] // der sendes ingen data
+    [RequestSizeLimit(1024)]
     public async Task<ActionResult<MarkPickedUpResult>> MarkPickedUp(int listingId, CancellationToken cancellationToken)
     {
         var identityUserId = User.FindFirst(JwtRegisteredClaimNames.Sub)?.Value;
@@ -32,7 +31,6 @@ public class ReservationsController(
             if (!result.Succeeded)
                 return NotFound(result);
 
-            // Kun id'er i loggen (MA13).
             logger.LogInformation("Listing {ListingId} marked as picked up by owner {IdentityUserId}.",
                 listingId, identityUserId);
             return Ok(result);
@@ -62,7 +60,6 @@ public class ReservationsController(
             if (!result.Succeeded)
                 return NotFound(result);
 
-            // Kun id'er og rollen i loggen (AR11).
             logger.LogInformation("Reservation on listing {ListingId} cancelled by {Role} {IdentityUserId}.",
                 listingId, result.CancelledBy, identityUserId);
             return Ok(result);
@@ -77,7 +74,6 @@ public class ReservationsController(
         }
     }
 
-    // Hvem har reserveret? Kun ejeren og den, der reserverede. Alle andre får samme 404 (RV16).
     [HttpGet]
     [EnableRateLimiting("public-read")]
     public async Task<ActionResult<ReservationDetails>> Get(int listingId, CancellationToken cancellationToken)
@@ -101,11 +97,10 @@ public class ReservationsController(
     }
 
     [HttpPost]
-    [EnableRateLimiting("reserve")] // RV9
-    [RequestSizeLimit(1024)] // der sendes ingen data
+    [EnableRateLimiting("reserve")]
+    [RequestSizeLimit(1024)]
     public async Task<ActionResult<ReserveListingResult>> Reserve(int listingId, CancellationToken cancellationToken)
     {
-        // Den, der reserverer, læses kun fra det signerede token, aldrig fra forespørgslen (RV2).
         var identityUserId = User.FindFirst(JwtRegisteredClaimNames.Sub)?.Value;
         if (string.IsNullOrWhiteSpace(identityUserId))
             return Unauthorized();
@@ -115,7 +110,6 @@ public class ReservationsController(
             var result = await handler.HandleAsync(identityUserId, listingId, cancellationToken);
             if (result.Succeeded)
             {
-                // Kun id'er i loggen (RV12).
                 logger.LogInformation("Listing {ListingId} reserved by user {IdentityUserId}.",
                     listingId, identityUserId);
             }
@@ -123,9 +117,9 @@ public class ReservationsController(
             return result.Outcome switch
             {
                 ReserveListingOutcome.Reserved => Ok(result),
-                ReserveListingOutcome.NotFound => NotFound(result),               // RV10
-                ReserveListingOutcome.AlreadyReserved => Conflict(result),        // RV5, RV6
-                _ => BadRequest(result)                                           // RV3, RV4, RV8
+                ReserveListingOutcome.NotFound => NotFound(result),
+                ReserveListingOutcome.AlreadyReserved => Conflict(result),
+                _ => BadRequest(result)
             };
         }
         catch (Exception exception)

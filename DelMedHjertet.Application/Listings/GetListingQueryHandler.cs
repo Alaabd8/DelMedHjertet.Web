@@ -9,8 +9,8 @@ public class GetListingQueryHandler(
     IUserRepository users,
     IReservationRepository reservations)
 {
-    // Returnerer null, hvis annoncen ikke må vises. Kalderen skelner ikke mellem årsagerne (S3, S4, S5).
-    // viewerIdentityUserId kommer fra tokenet og bruges kun til IsMine (MS11).
+    // Returnerer null, hvis annoncen ikke må vises. Kalderen skelner ikke mellem årsagerne.
+    // viewerIdentityUserId kommer fra tokenet og bruges kun til IsMine.
     public async Task<ListingDetails?> HandleAsync(int id, string? viewerIdentityUserId = null,
         CancellationToken cancellationToken = default)
     {

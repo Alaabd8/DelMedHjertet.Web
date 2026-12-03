@@ -20,7 +20,6 @@ public class ListingInfrastructureTests
     [Fact]
     public void ListingFeatureWorksWithoutCallingReservationFeature()
     {
-        // Må ikke afhænge af, at nogen husker at kalde AddReservationInfrastructure.
         var services = Services();
         services.AddListingInfrastructure();
 
@@ -31,9 +30,8 @@ public class ListingInfrastructureTests
     }
 
     [Fact]
-    public void EditAndDeleteHandlersCanBeCreated() // RS
+    public void EditAndDeleteHandlersCanBeCreated()
     {
-        // Redigér skal bruge IReservationRepository (RS5), også uden AddReservationInfrastructure.
         var services = Services();
         services.AddListingInfrastructure();
 

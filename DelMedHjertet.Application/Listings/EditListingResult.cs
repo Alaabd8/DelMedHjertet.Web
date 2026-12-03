@@ -4,8 +4,8 @@ public enum EditListingOutcome
 {
     Edited = 1,
     NotFound = 2, // samme svar med vilje (RS2, RS9, RS14)
-    Invalid = 3,  // valideringsfejl (RS4)
-    Locked = 4    // reserveret eller givet væk (RS5, beslutning 3)
+    Invalid = 3,
+    Locked = 4    // reserveret eller givet væk 
 }
 
 public record EditListingResult(EditListingOutcome Outcome, string[] Errors)

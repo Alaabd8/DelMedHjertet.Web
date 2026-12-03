@@ -34,19 +34,19 @@ public class MarkPickedUpTests
     }
 
     [Fact]
-    public async Task OwnerCanMarkAsPickedUp() // MA4
+    public async Task OwnerCanMarkAsPickedUp()
     {
         var result = await Handler(active).HandleAsync(OwnerIdentity, 42);
 
         Assert.Equal(MarkPickedUpResult.PickedUp, result);
         var saved = Assert.Single(reservations.Updated);
         Assert.Equal(ReservationStatus.PickedUp, saved.Status);
-        Assert.Equal(Now.UtcDateTime, saved.PickedUpAtUtc); // serverens tid
+        Assert.Equal(Now.UtcDateTime, saved.PickedUpAtUtc);
     }
 
     [Theory]
-    [InlineData(ReserverIdentity)] // MA2: den, der reserverede, må ikke selv afslutte
-    [InlineData(StrangerIdentity)] // MA2
+    [InlineData(ReserverIdentity)]
+    [InlineData(StrangerIdentity)]
     [InlineData("ukendt-bruger")]
     [InlineData("")]
     public async Task EveryoneButTheOwnerGetsNotFoundAndNothingIsSaved(string identityUserId)
@@ -59,7 +59,7 @@ public class MarkPickedUpTests
     }
 
     [Fact]
-    public async Task NoActiveReservationGivesTheSameNotFound() // MA3, og samme svar som MA2
+    public async Task NoActiveReservationGivesTheSameNotFound()
     {
         var noReservation = await Handler(current: null).HandleAsync(OwnerIdentity, 42);
         var reserver = await Handler(active).HandleAsync(ReserverIdentity, 42);
@@ -80,7 +80,7 @@ public class MarkPickedUpTests
     }
 
     [Fact]
-    public async Task ReserverCancelledAtTheSameTimeGivesNotFound() // MA8
+    public async Task ReserverCancelledAtTheSameTimeGivesNotFound()
     {
         var handler = Handler(active);
         reservations.ThrowChangedOnUpdate = true;

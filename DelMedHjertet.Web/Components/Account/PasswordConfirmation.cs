@@ -22,7 +22,7 @@ internal static class PasswordConfirmation
 
         if (await users.CheckPasswordAsync(user, password))
         {
-            await users.ResetAccessFailedCountAsync(user); // som ved et rigtigt login
+            await users.ResetAccessFailedCountAsync(user);
             return PasswordConfirmationResult.Correct;
         }
 

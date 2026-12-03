@@ -25,7 +25,6 @@ public class CancelReservationCommandHandler(
         if (reservation is null)
             return CancelReservationResult.NotFound; // AR8
 
-        // AR4: kun den, der reserverede, og ejeren. Alle andre får samme svar. Reservation.Cancel tjekker igen.
         if (user.Id != reservation.ReservedById && user.Id != listing.OwnerId)
             return CancelReservationResult.NotFound;
 
@@ -36,10 +35,9 @@ public class CancelReservationCommandHandler(
         }
         catch (ReservationChangedException)
         {
-            // X1: den anden part annullerede i samme øjeblik og nåede først (AR8).
             return CancelReservationResult.NotFound;
         }
 
-        return CancelReservationResult.Cancelled(reservation.CancelledBy!.Value); // AR2, AR3
+        return CancelReservationResult.Cancelled(reservation.CancelledBy!.Value);
     }
 }

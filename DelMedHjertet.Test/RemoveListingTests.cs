@@ -29,7 +29,7 @@ public class RemoveListingTests
     }
 
     [Fact]
-    public async Task AdminRemovesListing() // AD7
+    public async Task AdminRemovesListing()
     {
         var result = await Handler().HandleAsync(AdminIdentity, 42);
 
@@ -42,7 +42,7 @@ public class RemoveListingTests
     [Theory]
     [InlineData(UserIdentity)]
     [InlineData("")]
-    public async Task NonAdminIsForbiddenAndNothingChanges(string identityUserId) // AD3, AD4
+    public async Task NonAdminIsForbiddenAndNothingChanges(string identityUserId)
     {
         var result = await Handler().HandleAsync(identityUserId, 42);
 
@@ -52,7 +52,7 @@ public class RemoveListingTests
     }
 
     [Fact]
-    public async Task NonAdminCannotSeeWhetherListingExists() // AD4
+    public async Task NonAdminCannotSeeWhetherListingExists()
     {
         // Samme svar for et opslag, der findes, og et, der ikke gør.
         Assert.Equal(await Handler().HandleAsync(UserIdentity, 42), await Handler().HandleAsync(UserIdentity, 999));
@@ -75,7 +75,7 @@ public class RemoveListingTests
     }
 
     [Fact]
-    public async Task ActiveReservationIsCancelledByAdmin() // AD7
+    public async Task ActiveReservationIsCancelledByAdmin()
     {
         var active = Reservation.Create(sofa, 8, Created);
 
@@ -89,7 +89,7 @@ public class RemoveListingTests
     }
 
     [Fact]
-    public async Task ReservationChangedAtTheSameTimeStillRemovesListing() // X1
+    public async Task ReservationChangedAtTheSameTimeStillRemovesListing()
     {
         var handler = Handler(Reservation.Create(sofa, 8, Created));
         reservations.ThrowChangedOnUpdate = true;

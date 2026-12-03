@@ -35,7 +35,7 @@ public class AdminInfrastructureTests
     }
 
     [Fact]
-    public void RolesAreCheckedThroughIdentity() // AD4, AD5
+    public void RolesAreCheckedThroughIdentity()
     {
         using var provider = Provider();
         using var scope = provider.CreateScope();

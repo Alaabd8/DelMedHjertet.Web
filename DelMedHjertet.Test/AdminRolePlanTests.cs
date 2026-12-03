@@ -45,7 +45,7 @@ public class AdminRolePlanTests
     [Fact]
     public void AddsAndRemovesAtTheSameTime()
     {
-        var plan = AdminRolePlan.Create(["konto-gammel"], ["konto-ny", "konto-ny"]); // dublet tæller én gang
+        var plan = AdminRolePlan.Create(["konto-gammel"], ["konto-ny", "konto-ny"]);
 
         Assert.Equal(["konto-ny"], plan.ToAdd);
         Assert.Equal(["konto-gammel"], plan.ToRemove);

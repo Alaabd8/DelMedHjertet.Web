@@ -9,7 +9,7 @@ namespace DelMedHjertet.API.Listings;
 
 [ApiController]
 [Route("api/listings")]
-[Authorize] // 401 uden gyldigt token (A15). Listerne og Get har [AllowAnonymous]
+[Authorize]
 public class ListingsController(
     CreateListingCommandHandler createListing,
     GetListingQueryHandler getListing,
@@ -18,22 +18,17 @@ public class ListingsController(
     DeleteListingCommandHandler deleteListing,
     ILogger<ListingsController> logger) : ControllerBase
 {
-    // Listen over aktive annoncer (Gives væk).
     [HttpGet]
     [AllowAnonymous]
     [EnableRateLimiting("public-read")]
     public Task<ActionResult<ListingPage>> List([FromQuery] string? page, CancellationToken cancellationToken) =>
-        ListOfType(ListingType.Offer, page, cancellationToken); // F6
+        ListOfType(ListingType.Offer, page, cancellationToken);
 
-    // Listen over aktive forespørgsler (Søges). Samme regler som listen over annoncer (SL5).
     [HttpGet("/api/requests")]
     [AllowAnonymous]
     [EnableRateLimiting("public-read")]
     public Task<ActionResult<ListingPage>> ListRequests([FromQuery] string? page, CancellationToken cancellationToken) =>
-        ListOfType(ListingType.Wanted, page, cancellationToken); // SL2
-
-    // Typen kommer fra adressen, ikke fra klienten (SL3). Kun sidetallet kan vælges (GV4), "abc" giver side 1 (GV6).
-    // "public-read" er et loft for kald direkte til API'et. Grænsen pr. besøgende ligger i Web (R1).
+        ListOfType(ListingType.Wanted, page, cancellationToken);
     private async Task<ActionResult<ListingPage>> ListOfType(ListingType type, string? page,
         CancellationToken cancellationToken)
     {
@@ -59,7 +54,6 @@ public class ListingsController(
     {
         try
         {
-            // Sender Web et token med, kendes den, der kigger, så IsMine kan sættes (MS11).
             var viewer = User.FindFirst(JwtRegisteredClaimNames.Sub)?.Value;
             var details = await getListing.HandleAsync(id, viewer, cancellationToken);
             return details is null ? NotFound() : Ok(details);
@@ -73,7 +67,6 @@ public class ListingsController(
         }
     }
 
-    // Opret annonce (gives væk).
     [HttpPost]
     [EnableRateLimiting("create-listing")]
     [RequestSizeLimit(32768)]
@@ -81,7 +74,6 @@ public class ListingsController(
         CreateListingCommand command, CancellationToken cancellationToken) =>
         CreateOfType(ListingType.Offer, command, cancellationToken);
 
-    // Opret forespørgsel (søges). Deler kvoten på 10 i timen med annoncer gennem "create-listing" (F7).
     [HttpPost("/api/requests")]
     [EnableRateLimiting("create-listing")]
     [RequestSizeLimit(32768)]
@@ -89,11 +81,9 @@ public class ListingsController(
         CreateListingCommand command, CancellationToken cancellationToken) =>
         CreateOfType(ListingType.Wanted, command, cancellationToken);
 
-    // Typen bestemmes af adressen, der blev kaldt, aldrig af det, klienten sender (F2).
     private async Task<ActionResult<CreateListingResult>> CreateOfType(
         ListingType type, CreateListingCommand command, CancellationToken cancellationToken)
     {
-        // Ejeren læses kun fra det signerede token, aldrig fra forespørgslen (A2).
         var identityUserId = User.FindFirst(JwtRegisteredClaimNames.Sub)?.Value;
         if (string.IsNullOrWhiteSpace(identityUserId))
             return Unauthorized();
@@ -104,7 +94,6 @@ public class ListingsController(
             if (!result.Succeeded)
                 return BadRequest(result);
 
-            // Kun ID'er og type i loggen, aldrig tekst, navn, e-mail eller token (A13).
             logger.LogInformation("Listing {ListingId} ({Type}) created by user {IdentityUserId}.",
                 result.ListingId, type, identityUserId);
             return StatusCode(StatusCodes.Status201Created, result);
@@ -122,11 +111,10 @@ public class ListingsController(
     // Ret eget opslag. Én adresse til annoncer og forespørgsler (beslutning 1). Deler kvoten med Slet (RS12).
     [HttpPut("{id:int}")]
     [EnableRateLimiting("edit-listing")]
-    [RequestSizeLimit(32768)] // RS15
+    [RequestSizeLimit(32768)]
     public async Task<ActionResult<EditListingResult>> Edit(int id, EditListingCommand command,
         CancellationToken cancellationToken)
     {
-        // Brugeren læses kun fra det signerede token, aldrig fra forespørgslen (RS3).
         var identityUserId = User.FindFirst(JwtRegisteredClaimNames.Sub)?.Value;
         if (string.IsNullOrWhiteSpace(identityUserId))
             return Unauthorized();
@@ -135,15 +123,14 @@ public class ListingsController(
         {
             var result = await editListing.HandleAsync(identityUserId, id, command, cancellationToken);
             if (result.Succeeded)
-                // Kun ID'er i loggen, aldrig titel eller beskrivelse (RS13).
                 logger.LogInformation("Listing {ListingId} edited by user {IdentityUserId}.", id, identityUserId);
 
             return result.Outcome switch
             {
                 EditListingOutcome.Edited => Ok(result),
-                EditListingOutcome.NotFound => NotFound(result), // RS2, RS9, RS14
-                EditListingOutcome.Locked => Conflict(result),   // RS5
-                _ => BadRequest(result)                          // RS4
+                EditListingOutcome.NotFound => NotFound(result),
+                EditListingOutcome.Locked => Conflict(result),
+                _ => BadRequest(result)
             };
         }
         catch (Exception exception)
@@ -169,7 +156,7 @@ public class ListingsController(
         {
             var result = await deleteListing.HandleAsync(identityUserId, id, cancellationToken);
             if (!result.Succeeded)
-                return NotFound(result); // RS2, RS9, RS14
+                return NotFound(result);
 
             logger.LogInformation("Listing {ListingId} deleted by user {IdentityUserId}.", id, identityUserId);
             return Ok(result);

@@ -1,10 +1,9 @@
-using System.Net;
-using System.Net.Http.Headers;
-using System.Net.Http.Json;
-using System.Text.Json;
 using DelMedHjertet.Application.Listings;
 using DelMedHjertet.Domain.Listings;
 using DelMedHjertet.Web.ApiTokens;
+using System.Net;
+using System.Net.Http.Headers;
+using System.Text.Json;
 
 namespace DelMedHjertet.Web.Listings;
 
@@ -34,7 +33,6 @@ public class ListingApiClient(HttpClient client, ApiTokenIssuer tokens, ILogger<
         }
     }
 
-    // "Mine opslag" (MS9). Kun den indloggede brugers egne. Returnerer null, hvis noget går galt.
     public async Task<IReadOnlyList<MyListingSummary>?> GetMineAsync(string identityUserId,
         CancellationToken cancellationToken = default)
     {
@@ -58,7 +56,6 @@ public class ListingApiClient(HttpClient client, ApiTokenIssuer tokens, ILogger<
         }
     }
 
-    // Er man logget ind, sendes et token med, så API'et kan sætte IsMine (MS11). Anonyme sender intet token.
     public async Task<ListingLookup> GetAsync(int id, string? viewerIdentityUserId = null,
         CancellationToken cancellationToken = default)
     {
@@ -92,7 +89,6 @@ public class ListingApiClient(HttpClient client, ApiTokenIssuer tokens, ILogger<
         }
     }
 
-    // Typen vælger endpointet. API'et sætter typen ud fra adressen, så den sendes ikke i JSON (F2).
     public async Task<CreateListingResult> CreateAsync(string identityUserId, ListingType type,
         CreateListingCommand command, CancellationToken cancellationToken = default)
     {
@@ -135,7 +131,6 @@ public class ListingApiClient(HttpClient client, ApiTokenIssuer tokens, ILogger<
         }
     }
 
-    // Ret eget opslag (RS). API'et afgør, om brugeren er ejeren (RS2), og om opslaget er låst (RS5).
     public async Task<EditListingResult> EditAsync(string identityUserId, int listingId, EditListingCommand command,
         CancellationToken cancellationToken = default)
     {
@@ -150,7 +145,7 @@ public class ListingApiClient(HttpClient client, ApiTokenIssuer tokens, ILogger<
 
             using var response = await client.SendAsync(request, cancellationToken);
 
-            if (response.StatusCode == HttpStatusCode.TooManyRequests) // RS12
+            if (response.StatusCode == HttpStatusCode.TooManyRequests)
                 return EditListingResult.Invalid("Du har rettet eller slettet mange opslag på kort tid. Prøv igen om en time.");
 
             if (response.StatusCode == HttpStatusCode.Unauthorized)
@@ -179,7 +174,6 @@ public class ListingApiClient(HttpClient client, ApiTokenIssuer tokens, ILogger<
         }
     }
 
-    // Slet eget opslag (RS7). API'et afgør, om brugeren er ejeren (RS2).
     public async Task<DeleteListingResult> DeleteAsync(string identityUserId, int listingId,
         CancellationToken cancellationToken = default)
     {
@@ -191,7 +185,7 @@ public class ListingApiClient(HttpClient client, ApiTokenIssuer tokens, ILogger<
 
             using var response = await client.SendAsync(request, cancellationToken);
 
-            if (response.StatusCode == HttpStatusCode.TooManyRequests) // RS12
+            if (response.StatusCode == HttpStatusCode.TooManyRequests)
                 return Failed("Du har rettet eller slettet mange opslag på kort tid. Prøv igen om en time.");
 
             if (response.StatusCode == HttpStatusCode.Unauthorized)
@@ -200,7 +194,6 @@ public class ListingApiClient(HttpClient client, ApiTokenIssuer tokens, ILogger<
                 return Failed("Du skal logge ind igen.");
             }
 
-            // 200 og 404 har begge et DeleteListingResult med en dansk besked.
             if (response.StatusCode is HttpStatusCode.OK or HttpStatusCode.NotFound)
             {
                 var result = await response.Content.ReadFromJsonAsync<DeleteListingResult>(

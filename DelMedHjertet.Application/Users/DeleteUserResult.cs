@@ -4,9 +4,9 @@ public enum DeleteUserOutcome
 {
     Deleted = 1,
     NotFound = 2,
-    Forbidden = 3,      // den, der spørger, er ikke admin (AD3, AD4)
-    CannotDeleteSelf = 4,  // AD10
-    CannotDeleteAdmin = 5  // AD10
+    Forbidden = 3,
+    CannotDeleteSelf = 4,
+    CannotDeleteAdmin = 5
 }
 
 public record DeleteUserResult(DeleteUserOutcome Outcome, string? Error)

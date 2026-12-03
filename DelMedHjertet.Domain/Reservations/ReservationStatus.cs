@@ -5,5 +5,5 @@ public enum ReservationStatus
 {
     Active = 1,
     Cancelled = 2,
-    PickedUp = 3 // tingen er hentet, og annoncen er givet væk
+    PickedUp = 3
 }

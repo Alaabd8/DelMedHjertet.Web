@@ -3,8 +3,8 @@ namespace DelMedHjertet.Application.Listings;
 public enum RemoveListingOutcome
 {
     Removed = 1,
-    NotFound = 2,  // findes ikke eller er allerede fjernet
-    Forbidden = 3  // den, der spørger, er ikke admin (AD3, AD4)
+    NotFound = 2,
+    Forbidden = 3
 }
 
 public record RemoveListingResult(RemoveListingOutcome Outcome, bool ReservationCancelled, string? Error)

@@ -2,7 +2,6 @@ using DelMedHjertet.Domain.Listings;
 
 namespace DelMedHjertet.Web.Listings;
 
-// Danske navne til siden. Domain bruger engelske navne i koden.
 public static class ListingCategoryText
 {
     public static string Danish(ListingCategory category) => category switch

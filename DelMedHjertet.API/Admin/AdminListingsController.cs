@@ -17,7 +17,6 @@ public class AdminListingsController(
     RemoveListingCommandHandler remove,
     ILogger<AdminListingsController> logger) : ControllerBase
 {
-    // AD6: alle opslag, 20 pr. side. Et ugyldigt sidetal giver side 1.
     [HttpGet]
     public async Task<ActionResult<AdminListingPage>> List([FromQuery] int page = 1,
         CancellationToken cancellationToken = default)
@@ -43,7 +42,6 @@ public class AdminListingsController(
         switch (result.Outcome)
         {
             case RemoveListingOutcome.Removed:
-                // AD12: revisionslog med admins id og opslagets id. Ingen titel eller tekst.
                 logger.LogInformation(
                     "Admin {IdentityUserId} removed listing {ListingId}. Active reservation cancelled: {Cancelled}.",
                     identityUserId, id, result.ReservationCancelled);

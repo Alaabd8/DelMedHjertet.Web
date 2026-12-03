@@ -26,7 +26,7 @@ public class GetListingTests
 
         Assert.NotNull(details);
         Assert.Equal(42, details.Id);
-        Assert.Equal(ListingType.Offer, details.Type); // F5
+        Assert.Equal(ListingType.Offer, details.Type);
         Assert.Equal("Sofa", details.Title);
         Assert.Equal("Grå sofa", details.Description);
         Assert.Equal(ListingCategory.Furniture, details.Category);
@@ -71,7 +71,7 @@ public class GetListingTests
     [InlineData(true)]
     public async Task ShowsWhetherTheListingIsReserved(bool reserved)
     {
-        // RV7: en reserveret annonce kan stadig ses, men med "Reserveret".
+
         var details = await Handler(reserved).HandleAsync(42);
 
         Assert.NotNull(details);
@@ -79,9 +79,9 @@ public class GetListingTests
     }
 
     [Theory]
-    [InlineData("identity-alaa", true)]    // ejeren selv (MS11)
+    [InlineData("identity-alaa", true)]
     [InlineData("identity-fremmed", false)]
-    [InlineData(null, false)]              // anonym
+    [InlineData(null, false)]
     [InlineData("", false)]
     public async Task IsMineOnlyForTheOwner(string? viewer, bool expected)
     {
@@ -92,7 +92,7 @@ public class GetListingTests
     }
 
     [Fact]
-    public async Task ShowsThatTheListingIsGivenAway() // MA5: siden kan stadig ses, med "Givet væk"
+    public async Task ShowsThatTheListingIsGivenAway()
     {
         var details = await Handler(givenAway: true).HandleAsync(42);
 

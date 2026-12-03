@@ -4,7 +4,6 @@ namespace DelMedHjertet.Infrastructure.Users;
 // Listen i konfigurationen bestemmer alt: på listen giver rollen, ikke på listen fjerner den.
 public record AdminRolePlan(IReadOnlyList<string> ToAdd, IReadOnlyList<string> ToRemove)
 {
-    // currentAdminIds: konti, der har rollen nu. wantedIds: konti, der findes og står på listen.
     public static AdminRolePlan Create(IEnumerable<string> currentAdminIds, IEnumerable<string> wantedIds)
     {
         var current = currentAdminIds.ToHashSet(StringComparer.Ordinal);

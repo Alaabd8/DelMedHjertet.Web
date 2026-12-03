@@ -28,12 +28,12 @@ public class GetReservationQueryHandler(
         var isOwner = listing.OwnerId == user.Id;
         var isMine = reservation.ReservedById == user.Id;
         if (!isOwner && !isMine)
-            return null; // RV16: kun ejeren og den, der reserverede
+            return null;
 
         var reservedBy = isMine ? user : await users.GetByIdAsync(reservation.ReservedById, cancellationToken);
         if (reservedBy is null)
             return null;
 
-        return new ReservationDetails(reservedBy.Name, reservation.CreatedAtUtc, isMine, isOwner); // RV15, RV17
+        return new ReservationDetails(reservedBy.Name, reservation.CreatedAtUtc, isMine, isOwner);
     }
 }

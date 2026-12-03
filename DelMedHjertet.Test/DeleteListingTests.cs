@@ -28,7 +28,7 @@ public class DeleteListingTests
     }
 
     [Fact]
-    public async Task OwnerDeletesListing() // RS7
+    public async Task OwnerDeletesListing()
     {
         var result = await Handler().HandleAsync(OwnerIdentity, 42);
 
@@ -37,16 +37,16 @@ public class DeleteListingTests
     }
 
     [Fact]
-    public async Task OwnerCanAlsoDeleteARequest() // beslutning 1
+    public async Task OwnerCanAlsoDeleteARequest()
     {
         var wanted = new Listing(7, ListingType.Wanted, "Cykel", "", ListingCategory.Other, "Odense", Created)
-            { Id = 43 };
+        { Id = 43 };
 
         Assert.Equal(DeleteListingResult.Deleted, await Handler(wanted).HandleAsync(OwnerIdentity, 43));
     }
 
     [Fact]
-    public async Task StrangerGetsNotFoundAndNothingIsDeleted() // RS2
+    public async Task StrangerGetsNotFoundAndNothingIsDeleted()
     {
         var result = await Handler().HandleAsync(StrangerIdentity, 42);
 
@@ -55,7 +55,7 @@ public class DeleteListingTests
     }
 
     [Fact]
-    public async Task StrangerCannotSeeWhetherListingExists() => // RS2
+    public async Task StrangerCannotSeeWhetherListingExists() =>
         Assert.Equal(await Handler().HandleAsync(StrangerIdentity, 42),
             await Handler().HandleAsync(StrangerIdentity, 999));
 
@@ -63,13 +63,13 @@ public class DeleteListingTests
     [InlineData(0)]
     [InlineData(-1)]
     [InlineData(999)]
-    public async Task UnknownIdIsNotFound(int listingId) => // RS14
+    public async Task UnknownIdIsNotFound(int listingId) =>
         Assert.Equal(DeleteListingResult.NotFound, await Handler().HandleAsync(OwnerIdentity, listingId));
 
     [Theory]
     [InlineData("")]
     [InlineData("identity-findes-ikke")]
-    public async Task MissingOrUnknownUserIsNotFound(string identityUserId) => // RS1
+    public async Task MissingOrUnknownUserIsNotFound(string identityUserId) =>
         Assert.Equal(DeleteListingResult.NotFound, await Handler().HandleAsync(identityUserId, 42));
 
     [Fact]

@@ -6,7 +6,6 @@ namespace DelMedHjertet.Application.Listings;
 // Listing tjekker de samme regler igen (A12).
 internal static class ListingInputRules
 {
-    // Samler alle fejl, så brugeren ser dem på én gang.
     public static string[] Validate(string? title, string? description, ListingCategory category, string? city)
     {
         var errors = new List<string>();
@@ -21,7 +20,6 @@ internal static class ListingInputRules
         return [.. errors];
     }
 
-    // Tjekker længden uden mellemrum i enderne og tåler null (A12).
     private static bool InRange(string? value, int min, int max)
     {
         var length = value?.Trim().Length ?? 0;

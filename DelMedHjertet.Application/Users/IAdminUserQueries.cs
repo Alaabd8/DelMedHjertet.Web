@@ -4,7 +4,6 @@ namespace DelMedHjertet.Application.Users;
 // Infrastructure det i én forespørgsel. Tjekker ikke rollen. Det gør handleren (AD4).
 public interface IAdminUserQueries
 {
-    // Alle brugere sorteret efter navn, højst take stk.
     Task<IReadOnlyList<AdminUserSummary>> GetUserPageAsync(int skip, int take,
         CancellationToken cancellationToken = default);
 }

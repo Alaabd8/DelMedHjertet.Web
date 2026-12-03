@@ -4,7 +4,7 @@ namespace DelMedHjertet.Application.Listings;
 
 public class DeleteListingCommandHandler(IUserRepository users, IListingRepository listings)
 {
-    // Sletter rigtigt, fordi det er ejerens egne data (beslutning 2). Virker også, når opslaget er reserveret:
+    // Sletter rigtigt, fordi det er ejerens egne data. Virker også, når opslaget er reserveret:
     // databasen sletter reservationerne med (RS8, cascade).
     public async Task<DeleteListingResult> HandleAsync(string identityUserId, int listingId,
         CancellationToken cancellationToken = default)

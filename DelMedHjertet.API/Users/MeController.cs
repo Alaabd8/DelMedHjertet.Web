@@ -10,7 +10,7 @@ namespace DelMedHjertet.API.Users;
 // andens profil (MS5, IDOR).
 [ApiController]
 [Route("api/me")]
-[Authorize] // MS1
+[Authorize]
 public class MeController(
     GetMyProfileQueryHandler getProfile,
     UpdateNameCommandHandler updateName,
@@ -44,7 +44,6 @@ public class MeController(
             if (!result.Succeeded)
                 return BadRequest(result);
 
-            // Kun bruger-id i loggen, ikke navnet (MS14).
             logger.LogInformation("User {IdentityUserId} changed name.", identityUserId);
             return Ok(result);
         }

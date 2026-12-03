@@ -6,10 +6,9 @@ public static class ApiTokenSettings
     public const string SigningKeyConfigName = "ApiToken:SigningKey";
     public const string Issuer = "DelMedHjertet.Web";
     public const string Audience = "DelMedHjertet.API";
-    public const int MinKeyBytes = 32; // HMAC-SHA256 kræver mindst 256 bit
+    public const int MinKeyBytes = 32;
     public static readonly TimeSpan Lifetime = TimeSpan.FromMinutes(5);
 
-    // Nøglen er base64 og kommer fra user secrets. Mangler den eller er den for kort, starter appen ikke (A17).
     public static byte[] SigningKeyBytes(string? base64Key)
     {
         if (string.IsNullOrWhiteSpace(base64Key))

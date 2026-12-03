@@ -23,9 +23,8 @@ public class MarkPickedUpCommandHandler(
 
         var reservation = await reservations.GetActiveForListingAsync(listingId, cancellationToken);
         if (reservation is null)
-            return MarkPickedUpResult.NotFound; // MA3
+            return MarkPickedUpResult.NotFound;
 
-        // MA2: kun ejeren. Alle andre får samme svar. Reservation.MarkPickedUp tjekker igen.
         if (user.Id != listing.OwnerId)
             return MarkPickedUpResult.NotFound;
 
@@ -36,10 +35,9 @@ public class MarkPickedUpCommandHandler(
         }
         catch (ReservationChangedException)
         {
-            // MA8: den, der reserverede, annullerede i samme øjeblik og nåede først. Samtidighedstokenet fra X1.
             return MarkPickedUpResult.NotFound;
         }
 
-        return MarkPickedUpResult.PickedUp; // MA4
+        return MarkPickedUpResult.PickedUp;
     }
 }

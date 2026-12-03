@@ -3,9 +3,6 @@ using Microsoft.Extensions.Logging;
 
 namespace DelMedHjertet.Infrastructure.Users;
 
-// Kører ved opstart (AD17). Listen med konto-id'er kommer fra Program.cs (AD18).
-// Q1: id'er og ikke e-mails, fordi e-mails ikke bekræftes. Ellers kunne den, der opretter en konto med en
-// e-mail fra listen, blive admin.
 public class AdminRoleSync(
     UserManager<ApplicationUser> users,
     RoleManager<IdentityRole> roles,
@@ -29,7 +26,6 @@ public class AdminRoleSync(
                 unknown++;
         }
 
-        // Q4: en advarsel, så ejeren opdager et forkert eller forældet id på listen.
         if (unknown > 0)
             logger.LogWarning("{Unknown} id'er på admin-listen har ingen konto. Tjek Admin:UserIds.", unknown);
 
@@ -43,11 +39,9 @@ public class AdminRoleSync(
         {
             var account = current.First(admin => admin.Id == id);
             Ensure(await users.RemoveFromRoleAsync(account, Roles.Admin));
-            // Nyt sikkerhedsstempel, så den tidligere admins cookie med rollen er ugyldig senest om 5 minutter.
             Ensure(await users.UpdateSecurityStampAsync(account));
         }
 
-        // Kun antal og id'er, ingen e-mails i loggen (A09).
         logger.LogInformation("Admin-roller synkroniseret: {Added} tilføjet {AddedIds}, {Removed} fjernet {RemovedIds}.",
             plan.ToAdd.Count, plan.ToAdd, plan.ToRemove.Count, plan.ToRemove);
     }

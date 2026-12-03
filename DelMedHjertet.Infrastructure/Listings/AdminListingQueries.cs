@@ -24,7 +24,6 @@ public class AdminListingQueries(DelMedHjertetDbContext db) : IAdminListingQueri
                     listing.CreatedAtUtc,
                     listing.Status,
                     OwnerName = owner.Name,
-                    // Højst én reservation er aktiv eller afhentet (det filtrerede indeks).
                     Current = db.Reservations
                         .Where(reservation => reservation.ListingId == listing.Id
                             && (reservation.Status == ReservationStatus.Active
